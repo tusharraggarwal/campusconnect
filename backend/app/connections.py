@@ -12,6 +12,7 @@ from .database import get_db
 from .models import Connection, Student, User
 from .rate_limit import limiter
 from .schemas import StudentOut
+from .visibility import hidden_user_ids
 
 router = APIRouter(prefix="/api/connections", tags=["connections"])
 
@@ -26,7 +27,8 @@ def other_id(connection: Connection, user_id: int) -> int:
 
 def find_target(db: Session, user: User, student_id: int) -> Student:
     student = db.get(Student, student_id)
-    if not student:
+    # A block looks the same as a missing profile, so it is not revealed.
+    if not student or student.owner_id in hidden_user_ids(db, user):
         raise HTTPException(status_code=404, detail="Student not found")
     if student.owner_id is None:
         raise HTTPException(status_code=400, detail="This is a sample profile, so it can't receive requests.")
@@ -53,10 +55,11 @@ def list_connections(db: Session = Depends(get_db), user: User = Depends(get_cur
     ids = [other_id(row, user.id) for row in rows]
     students = {s.owner_id: s for s in db.query(Student).filter(Student.owner_id.in_(ids))}
     users = {u.id: u for u in db.query(User).filter(User.id.in_(ids))}
+    hidden = hidden_user_ids(db, user)
     result = {"incoming": [], "outgoing": [], "accepted": []}
     for row in rows:
         them = other_id(row, user.id)
-        if them not in students:
+        if them not in students or them in hidden:
             continue
         entry = {"student": StudentOut.model_validate(students[them])}
         if row.status == "accepted":

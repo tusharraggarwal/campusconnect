@@ -148,6 +148,6 @@ def get_current_user(
     except (jwt.PyJWTError, ValueError, TypeError):
         raise unauthorized
     user = db.get(User, user_id)
-    if user is None or not user.is_verified or payload.get("ver", 0) != user.token_version:
+    if user is None or not user.is_verified or user.is_suspended or payload.get("ver", 0) != user.token_version:
         raise unauthorized
     return user

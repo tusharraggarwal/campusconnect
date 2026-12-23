@@ -140,6 +140,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
     if not user.is_verified:
         raise HTTPException(status_code=403, detail="Verify your university email before logging in.")
+    if user.is_suspended:
+        raise HTTPException(status_code=403, detail="This account has been suspended.")
     limiter.reset(f"login:{email}")
     return {"access_token": create_access_token(user.id, user.token_version), "user": user}
 
@@ -178,7 +180,7 @@ def forgot_password(payload: ForgotPasswordRequest, tasks: BackgroundTasks, db: 
     # unknown addresses get the same answer.
     limiter.hit(f"reset:{email}", limit=5, window=3600,
                 detail="Too many reset codes requested. Try again in an hour.")
-    user = db.query(User).filter(User.email == email, User.is_verified.is_(True)).first()
+    user = db.query(User).filter(User.email == email, User.is_verified.is_(True), User.is_suspended.is_(False)).first()
     if user:
         code = new_code(db, user, "reset")
         db.commit()
@@ -191,7 +193,7 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
     email = str(payload.email).strip().lower()
     # One message for every failure, so it does not reveal which accounts exist.
     invalid = HTTPException(status_code=400, detail="That code is wrong or has expired. Request a new one.")
-    user = db.query(User).filter(User.email == email, User.is_verified.is_(True)).first()
+    user = db.query(User).filter(User.email == email, User.is_verified.is_(True), User.is_suspended.is_(False)).first()
     record = find_code(db, user, "reset") if user else None
     if not record or record.expires_at < datetime.utcnow() or not count_attempt(db, record):
         raise invalid
