@@ -40,15 +40,31 @@ def get_jwt_secret() -> str:
     return secret
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, version: int = 0) -> str:
     secret = get_jwt_secret()
     now = datetime.now(timezone.utc)
-    payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(minutes=60)}
+    payload = {"sub": str(user_id), "ver": version, "iat": now, "exp": now + timedelta(minutes=60)}
     return jwt.encode(payload, secret, algorithm="HS256")
 
 
 def send_verification_email(recipient: str, code: str) -> None:
-    """Send verification mail through Brevo HTTP API, or SMTP for local development.
+    send_email(
+        recipient, "Verify your CampusConnect account",
+        f"Your CampusConnect verification code is {code}. "
+        "It expires in 10 minutes. If you did not request this, ignore this email.",
+    )
+
+
+def send_reset_email(recipient: str, code: str) -> None:
+    send_email(
+        recipient, "Reset your CampusConnect password",
+        f"Your CampusConnect password reset code is {code}. "
+        "It expires in 10 minutes. If you did not request this, ignore this email; your password is unchanged.",
+    )
+
+
+def send_email(recipient: str, subject: str, email_text: str) -> None:
+    """Send mail through Brevo HTTP API, or SMTP for local development.
 
     On Render, set BREVO_API_KEY and BREVO_FROM_EMAIL. If BREVO_API_KEY is not
     configured, the function falls back to the existing SMTP environment variables.
@@ -56,11 +72,6 @@ def send_verification_email(recipient: str, code: str) -> None:
     brevo_api_key = os.getenv("BREVO_API_KEY")
     brevo_sender = os.getenv("BREVO_FROM_EMAIL")
     brevo_sender_name = os.getenv("BREVO_FROM_NAME", "CampusConnect AI")
-    email_text = (
-        f"Your CampusConnect verification code is {code}. "
-        "It expires in 10 minutes. If you did not request this, ignore this email."
-    )
-
     # Prefer Brevo's HTTPS API in production (works on Render Free).
     if brevo_api_key:
         if not brevo_sender:
@@ -69,7 +80,7 @@ def send_verification_email(recipient: str, code: str) -> None:
         payload = {
             "sender": {"name": brevo_sender_name, "email": brevo_sender},
             "to": [{"email": recipient}],
-            "subject": "Verify your CampusConnect account",
+            "subject": subject,
             "textContent": email_text,
         }
         request = Request(
@@ -89,7 +100,7 @@ def send_verification_email(recipient: str, code: str) -> None:
             return
         except HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Brevo could not send the verification email (HTTP {exc.code}): {detail}") from exc
+            raise RuntimeError(f"Brevo could not send the email (HTTP {exc.code}): {detail}") from exc
         except URLError as exc:
             raise RuntimeError(f"Could not connect to Brevo: {exc.reason}") from exc
 
@@ -106,7 +117,7 @@ def send_verification_email(recipient: str, code: str) -> None:
         )
 
     message = EmailMessage()
-    message["Subject"] = "Verify your CampusConnect account"
+    message["Subject"] = subject
     message["From"] = sender
     message["To"] = recipient
     message.set_content(email_text)
@@ -137,6 +148,6 @@ def get_current_user(
     except (jwt.PyJWTError, ValueError, TypeError):
         raise unauthorized
     user = db.get(User, user_id)
-    if user is None or not user.is_verified:
+    if user is None or not user.is_verified or payload.get("ver", 0) != user.token_version:
         raise unauthorized
     return user

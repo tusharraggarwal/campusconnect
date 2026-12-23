@@ -3,20 +3,20 @@ import os
 import secrets
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .auth import (
     create_access_token, get_current_user, hash_code, hash_password,
-    send_verification_email, verify_password,
+    send_reset_email, send_verification_email, verify_password,
 )
 from .database import get_db
 from .models import EmailVerification, User
 from .rate_limit import limiter
 from .auth_schemas import (
-    LoginRequest, RegisterRequest, TokenResponse, UserOut, VerifyEmailRequest,
+    ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, TokenResponse, UserOut, VerifyEmailRequest,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
@@ -25,17 +25,33 @@ logger = logging.getLogger(__name__)
 MAX_CODE_ATTEMPTS = 5
 
 
-def issue_verification(db: Session, user: User) -> None:
+def find_code(db: Session, user: User, purpose: str = "verify") -> EmailVerification | None:
+    return db.query(EmailVerification).filter_by(user_id=user.id, purpose=purpose).first()
+
+
+def new_code(db: Session, user: User, purpose: str = "verify") -> str:
+    """Replace any earlier code of the same kind. The caller commits."""
     code = f"{secrets.randbelow(1_000_000):06d}"
-    record = EmailVerification(
+    db.query(EmailVerification).filter_by(user_id=user.id, purpose=purpose).delete()
+    db.add(EmailVerification(
         user_id=user.id,
         code_hash=hash_code(code),
+        purpose=purpose,
         expires_at=datetime.utcnow() + timedelta(minutes=10),
         attempts=0,
+    ))
+    return code
+
+
+def count_attempt(db: Session, record: EmailVerification) -> bool:
+    """Count in one statement so parallel guesses cannot exceed the cap."""
+    counted = db.execute(
+        update(EmailVerification)
+        .where(EmailVerification.id == record.id, EmailVerification.attempts < MAX_CODE_ATTEMPTS)
+        .values(attempts=EmailVerification.attempts + 1)
     )
-    db.query(EmailVerification).filter(EmailVerification.user_id == user.id).delete()
-    db.add(record)
-    send_verification_email(user.email, code)
+    db.commit()
+    return counted.rowcount == 1
 
 
 def send_code_or_fail(db: Session, user: User) -> None:
@@ -44,7 +60,7 @@ def send_code_or_fail(db: Session, user: User) -> None:
         detail="Too many verification codes requested. Try again in an hour.",
     )
     try:
-        issue_verification(db, user)
+        send_verification_email(user.email, new_code(db, user))
         db.commit()
     except Exception:
         db.rollback()
@@ -61,7 +77,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     if existing:
         if existing.is_verified:
             raise HTTPException(status_code=409, detail="An account with this email already exists. Please log in.")
-        latest = db.query(EmailVerification).filter(EmailVerification.user_id == existing.id).first()
+        latest = find_code(db, existing)
         if latest and latest.created_at > datetime.utcnow() - timedelta(seconds=60):
             raise HTTPException(status_code=429, detail="Please wait one minute before requesting another code.")
         send_code_or_fail(db, existing)
@@ -92,21 +108,14 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
     if user.is_verified:
         # Never issue a token here: no code or password has been checked.
         raise HTTPException(status_code=400, detail="This email is already verified. Please log in.")
-    record = db.query(EmailVerification).filter(EmailVerification.user_id == user.id).first()
+    record = find_code(db, user)
     if not record:
         raise HTTPException(status_code=400, detail="No active verification code. Request a new one.")
     if record.expires_at < datetime.utcnow():
         db.delete(record)
         db.commit()
         raise HTTPException(status_code=400, detail="Verification code expired. Request a new one.")
-    # Count the attempt in one statement so parallel guesses cannot exceed the cap.
-    counted = db.execute(
-        update(EmailVerification)
-        .where(EmailVerification.id == record.id, EmailVerification.attempts < MAX_CODE_ATTEMPTS)
-        .values(attempts=EmailVerification.attempts + 1)
-    )
-    db.commit()
-    if counted.rowcount != 1:
+    if not count_attempt(db, record):
         raise HTTPException(status_code=429, detail="Too many incorrect attempts. Request a new code.")
     if not secrets.compare_digest(record.code_hash, hash_code(payload.code)):
         raise HTTPException(status_code=400, detail="Incorrect verification code.")
@@ -116,7 +125,7 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
     db.delete(record)
     db.commit()
     db.refresh(user)
-    return {"access_token": create_access_token(user.id), "user": user}
+    return {"access_token": create_access_token(user.id, user.token_version), "user": user}
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -132,7 +141,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     if not user.is_verified:
         raise HTTPException(status_code=403, detail="Verify your university email before logging in.")
     limiter.reset(f"login:{email}")
-    return {"access_token": create_access_token(user.id), "user": user}
+    return {"access_token": create_access_token(user.id, user.token_version), "user": user}
 
 
 @router.get("/me", response_model=UserOut)
@@ -148,8 +157,50 @@ def resend_verification(email: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Account not found. Register first.")
     if user.is_verified:
         raise HTTPException(status_code=400, detail="This email is already verified.")
-    latest = db.query(EmailVerification).filter(EmailVerification.user_id == user.id).first()
+    latest = find_code(db, user)
     if latest and latest.created_at > datetime.utcnow() - timedelta(seconds=60):
         raise HTTPException(status_code=429, detail="Please wait one minute before requesting another code.")
     send_code_or_fail(db, user)
     return {"message": "A new verification code has been sent."}
+
+
+def deliver_reset_code(email: str, code: str) -> None:
+    try:
+        send_reset_email(email, code)
+    except Exception:
+        logger.exception("Could not send password reset email")
+
+
+@router.post("/forgot-password")
+def forgot_password(payload: ForgotPasswordRequest, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    email = str(payload.email).strip().lower()
+    # Limited before the lookup, and sent after the reply, so that known and
+    # unknown addresses get the same answer.
+    limiter.hit(f"reset:{email}", limit=5, window=3600,
+                detail="Too many reset codes requested. Try again in an hour.")
+    user = db.query(User).filter(User.email == email, User.is_verified.is_(True)).first()
+    if user:
+        code = new_code(db, user, "reset")
+        db.commit()
+        tasks.add_task(deliver_reset_code, email, code)
+    return {"message": "If that email has an account, a reset code is on its way."}
+
+
+@router.post("/reset-password", response_model=TokenResponse)
+def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    email = str(payload.email).strip().lower()
+    # One message for every failure, so it does not reveal which accounts exist.
+    invalid = HTTPException(status_code=400, detail="That code is wrong or has expired. Request a new one.")
+    user = db.query(User).filter(User.email == email, User.is_verified.is_(True)).first()
+    record = find_code(db, user, "reset") if user else None
+    if not record or record.expires_at < datetime.utcnow() or not count_attempt(db, record):
+        raise invalid
+    if not secrets.compare_digest(record.code_hash, hash_code(payload.code)):
+        raise invalid
+    user.password_hash = hash_password(payload.password)
+    user.token_version += 1
+    db.delete(record)
+    db.commit()
+    db.refresh(user)
+    limiter.reset(f"login:{email}")
+    return {"access_token": create_access_token(user.id, user.token_version), "user": user}

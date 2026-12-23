@@ -19,6 +19,7 @@ An AI-powered campus networking platform that helps students discover project pa
 - **Campus AI chatbot:** assistant powered by Groq
 - **University-only accounts:** registration limited to `@iilm.edu`; profiles are visible only after login
 - **Secure authentication:** JWT login, hashed passwords, rate limits
+- **Password reset:** emailed one-time code; resetting signs out earlier logins
 - **Email verification:** one-time code with expiry and attempt limits
 
 ## Requirements
@@ -155,7 +156,6 @@ alembic revision --autogenerate -m "describe the change"
 ## Roadmap
 
 - Shared rate-limit storage for multiple instances
-- Password reset
 - Team formation and in-app messaging between students
 
 ## Author
