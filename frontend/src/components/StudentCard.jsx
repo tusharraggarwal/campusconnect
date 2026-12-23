@@ -1,37 +1,55 @@
 import { useState } from "react";
-import { ArrowUpRight, Heart, Sparkles } from "lucide-react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 
-export function Avatar({person, size="md"}) {
+export function Avatar({ person, size = "md" }) {
   const src = person.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(person.name)}&background=e8eaff&color=5147bd`;
   const [failedSrc, setFailedSrc] = useState("");
   if (failedSrc === src) {
     const initials = person.name.split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
     return <span className={`avatar ${size} avatar-fallback`} role="img" aria-label={person.name}>{initials}</span>;
   }
-  return <img className={`avatar ${size}`} src={src} alt={person.name} onError={() => setFailedSrc(src)} />;
+  return <img className={`avatar ${size}`} src={src} alt={person.name} draggable="false" onError={() => setFailedSrc(src)} />;
 }
 
-export default function StudentCard({person, score, reason, onConnect, mode, onSave}) {
-  const isAI = mode === "For you";
+// Tilts the card toward a mouse pointer. Touch and reduced-motion users get a flat card (see CSS).
+function tilt(e) {
+  if (e.pointerType !== "mouse") return;
+  const card = e.currentTarget, box = card.getBoundingClientRect();
+  const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
+  card.style.setProperty("--rx", `${(0.5 - y) * 9}deg`);
+  card.style.setProperty("--ry", `${(x - 0.5) * 11}deg`);
+  card.style.setProperty("--mx", `${x * 100}%`);
+  card.style.setProperty("--my", `${y * 100}%`);
+}
+
+function untilt(e) {
+  for (const name of ["--rx", "--ry", "--mx", "--my"]) e.currentTarget.style.removeProperty(name);
+}
+
+export default function StudentCard({ person, score, reason, onConnect, mode, mySkills, index }) {
+  const isMatch = mode !== "Discover";
   const isTeam = mode === "Find teammates";
-  return <article className={`student-card enhanced-card ${isAI ? "ai-card" : isTeam ? "team-card" : "discover-card"}`}>
-    <div className="card-top">
-      <div className="avatar-wrap"><Avatar person={person}/><span className="online-indicator"/></div>
-      <div className="card-badges">
-        {(isAI || isTeam) && <span className="match-badge"><Sparkles size={12}/>{score !== undefined ? `${score}% match` : "AI insight"}</span>}
-        <button className="icon-button save-profile" aria-label="Save profile" onClick={onSave}><Heart size={17}/></button>
+  return <div className="card-slot" style={{ "--i": Math.min(index, 8) }}>
+    <article className="student-card" onPointerMove={tilt} onPointerLeave={untilt}>
+      <div className="card-top">
+        <Avatar person={person} size="lg"/>
+        <div className="card-who">
+          <h3 className="person-name">{person.name}</h3>
+          <p>{[person.course, person.year].filter(Boolean).join(" · ")}</p>
+        </div>
+        {isMatch && score !== undefined && <div className="match-ring" style={{ "--score": score }} role="img" aria-label={`${score}% match`}>
+          <b>{Math.round(score)}<small>%</small></b>
+        </div>}
       </div>
-    </div>
-    <div className="person-name">{person.name}</div>
-    <div className="muted small">{[person.course, person.year].filter(Boolean).join(" · ")}</div>
-    <p className="bio">{person.bio}</p>
-    <div className="card-label">CORE SKILLS</div>
-    <div className="tags">{(person.skills || []).slice(0,4).map(s=><span className="tag" key={s}>{s}</span>)}</div>
-    {(isAI || isTeam) && <div className="match-explanation">
-      <div className="explanation-title"><span className="explanation-icon"><Sparkles size={13}/></span><b>{isTeam ? "Team fit analysis" : "Why this matches you"}</b><span className="analysis-live">ANALYSIS</span></div>
-      <p>{reason || (isTeam ? "Potential fit based on complementary skills and project interests." : "Suggested based on profile skills, interests and goals.")}</p>
-    </div>}
-    {!isAI && !isTeam && <div className="interest-line"><span>INTERESTS</span><b>{(person.interests || []).slice(0,2).join(" · ") || "Open to connecting"}</b></div>}
-    <button className="connect-button" onClick={()=>onConnect(person)}>View profile <ArrowUpRight size={15}/></button>
-  </article>;
+      <p className="bio">{person.bio || "No bio yet."}</p>
+      <div className="tags">
+        {(person.skills || []).slice(0, 4).map(s =>
+          <span className={`tag ${mySkills.has(s.toLowerCase()) ? "shared" : ""}`} title={mySkills.has(s.toLowerCase()) ? "You have this skill too" : undefined} key={s}>{s}</span>)}
+      </div>
+      {isMatch
+        ? <div className="match-reason"><Sparkles size={15}/><div><b>{isTeam ? "Team fit" : "Why you match"}</b><p>{reason}</p></div></div>
+        : <p className="interests">{(person.interests || []).slice(0, 3).join(" · ") || "Open to connecting"}</p>}
+      <button className="card-button" onClick={() => onConnect(person)}>View profile <ArrowUpRight size={16}/></button>
+    </article>
+  </div>;
 }
