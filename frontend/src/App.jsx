@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bot, Check, Compass, LogOut, Moon, Plus, Search, Sparkles, Sun, UserPen, Users, X } from "lucide-react";
+import { Bot, Check, Compass, Inbox, LogOut, Moon, Plus, Search, Sparkles, Sun, UserPen, Users, X } from "lucide-react";
 import { request } from "./api";
 import { demoFallback } from "./demoData";
 import StudentCard, { Avatar } from "./components/StudentCard";
@@ -8,6 +8,8 @@ import ProfileView from "./components/ProfileView";
 import AuthModal from "./components/AuthModal";
 import ProfileForm from "./components/ProfileForm";
 import ChatPanel from "./components/ChatPanel";
+import ConnectActions from "./components/ConnectActions";
+import RequestsList from "./components/RequestsList";
 
 const TOKEN_KEY = "campusconnect_token";
 const THEME_KEY = "campusconnect_theme";
@@ -33,6 +35,8 @@ async function fetchCampus(token) {
   return { status: "ready", students, profile, recommendations, teammates };
 }
 
+const NO_CONNECTIONS = { incoming: [], outgoing: [], accepted: [] };
+
 function App() {
   const [data,setData] = useState(NO_DATA);
   const [version,setVersion] = useState(0);
@@ -45,6 +49,9 @@ function App() {
   const [notice,setNotice] = useState("");
   const [authToken,setAuthToken] = useState(()=>localStorage.getItem(TOKEN_KEY) || "");
   const [currentUser,setCurrentUser] = useState(null);
+  const [connections,setConnections] = useState(NO_CONNECTIONS);
+  const [linksVersion,setLinksVersion] = useState(0);
+  const [busy,setBusy] = useState(false);
 
   useEffect(()=>{
     if (!notice) return;
@@ -65,6 +72,7 @@ function App() {
 
   const clearSession = useCallback(()=>{
     localStorage.removeItem(TOKEN_KEY); setAuthToken(""); setCurrentUser(null); setData(NO_DATA); setSkill("");
+    setConnections(NO_CONNECTIONS); setActive("Discover");
   },[]);
   const expireSession = useCallback(()=>{ clearSession(); setNotice("Your session expired. Please log in again."); },[clearSession]);
 
@@ -91,6 +99,18 @@ function App() {
     load(0);
     return ()=>{ cancelled = true; clearTimeout(timer); };
   },[authToken,version,expireSession]);
+
+  // Refreshed on tab changes, when a profile opens and when you come back to the page.
+  useEffect(()=>{
+    if (!authToken) return;
+    let cancelled = false;
+    const load = () => request("/connections",{token:authToken})
+      .then(result => { if (!cancelled) setConnections(result); })
+      .catch(err => { if (!cancelled && err.status === 401) expireSession(); });
+    load();
+    window.addEventListener("focus", load);
+    return ()=>{ cancelled = true; window.removeEventListener("focus", load); };
+  },[authToken,version,linksVersion,active,modal,expireSession]);
 
   const { status, profile, recommendations, teammates } = data;
   const isDemo = status === "offline" || status === "signed-out";
@@ -128,8 +148,39 @@ function App() {
     else setNotice(err.message);
   }
 
+  async function connectionAction(action, person) {
+    const [method, path, done] = {
+      send: ["POST", "", "Request sent."], accept: ["POST", "/accept", "You're now connected."],
+      decline: ["POST", "/decline", "Request declined."], remove: ["DELETE", "", "Removed."],
+    }[action];
+    setBusy(true);
+    try {
+      await request(`/connections/${person.id}${path}`, { token: authToken, method });
+      setNotice(done);
+    } catch (err) {
+      if (err.status === 401) { expireSession(); setModal("auth"); }
+      else setNotice(err.message);
+    } finally { setBusy(false); setLinksVersion(v=>v+1); }
+  }
+  function linkTo(person) {
+    for (const state of ["incoming","outgoing","accepted"]) {
+      const found = connections[state].find(x=>x.student.id === person.id);
+      if (found) return { state, email: found.email };
+    }
+    return { state: "none" };
+  }
+  function connectArea(person) {
+    const note = text => <div className="connect-box"><p>{text}</p></div>;
+    if (!currentUser) return <button className="primary-button full-width" onClick={()=>setModal("auth")}>Log in to connect</button>;
+    if (person.id === profile?.id) return note("This is your profile.");
+    const link = linkTo(person);
+    if (link.state === "none" && !person.connectable) return note("This is a sample profile, so it can't receive requests.");
+    if (link.state === "none" && !profile) return <button className="primary-button full-width" onClick={openProfile}>Create your profile to connect</button>;
+    return <ConnectActions link={link} person={person} busy={busy} onAction={connectionAction}/>;
+  }
+
   const asCards = matches => matches.map(x=>({...x.student,matchScore:x.score,matchReason:x.reason}));
-  const displayList = active==="Your matches" ? asCards(recommendations) : active==="Find teammates" ? asCards(teammates) : filtered;
+  const displayList = active==="Your matches" ? asCards(recommendations) : active==="Find teammates" ? asCards(teammates) : active==="Requests" ? [] : filtered;
   const banner = status === "offline" ? "You're viewing demo profiles. The server is unreachable or still waking up."
     : status === "signed-out" ? "You're viewing demo profiles. Log in with your IILM email to see students on campus." : "";
   const emptyText = status === "loading" ? "Loading profiles... the server can take a minute to wake up."
@@ -139,17 +190,18 @@ function App() {
   const pageCopy = {
     "Discover": { title: "Meet your campus", detail: "A growing community of people, skills and ideas." },
     "Your matches": { title: "Your matches", detail: "People whose interests and direction overlap with yours." },
-    "Find teammates": { title: "Potential teammates", detail: "People who could bring a missing skill to your project." }
+    "Find teammates": { title: "Potential teammates", detail: "People who could bring a missing skill to your project." },
+    "Requests": { title: "Requests", detail: "People who want to connect, and the ones you have asked." }
   }[active];
 
-  const tabs = [["Discover",Compass],["Your matches",Sparkles],["Find teammates",Users]];
+  const tabs = [["Discover",Compass],["Your matches",Sparkles],["Find teammates",Users],["Requests",Inbox]];
   function showTab(label) {
     setActive(label);
     const section = document.getElementById("people");
     if (section && section.getBoundingClientRect().top < 0) section.scrollIntoView();
   }
   function explore() { document.getElementById("people")?.scrollIntoView({behavior:"smooth"}); }
-  const tabButtons = tabs.map(([label,Icon])=><button key={label} className={active===label?"selected":""} aria-current={active===label?"page":undefined} onClick={()=>showTab(label)}><Icon size={18}/><span>{label}</span></button>);
+  const tabButtons = tabs.map(([label,Icon])=><button key={label} className={active===label?"selected":""} aria-current={active===label?"page":undefined} onClick={()=>showTab(label)}><Icon size={18}/><span>{label}</span>{label==="Requests" && connections.incoming.length>0 && <b className="badge" aria-label={`${connections.incoming.length} waiting`}>{connections.incoming.length}</b>}</button>);
 
   return <div className="app-shell">
     <div className="backdrop-glow" aria-hidden="true"><i/><i/><div className="floor"/></div>
@@ -194,7 +246,7 @@ function App() {
       <section className="people" id="people">
         <div className="section-head">
           <div><h2>{pageCopy.title}</h2><p>{pageCopy.detail}</p></div>
-          <span className="result-count">{displayList.length} {displayList.length === 1 ? "result" : "results"}</span>
+          {active !== "Requests" && <span className="result-count">{displayList.length} {displayList.length === 1 ? "result" : "results"}</span>}
         </div>
         {active === "Discover" && <div className="filters">
           <label className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search people, skills, interests..." aria-label="Search students"/></label>
@@ -203,10 +255,13 @@ function App() {
           </div>
         </div>}
         {banner && <div className="demo-notice">{banner}</div>}
-        <div className="student-grid" key={active}>
-          {displayList.map((person,index)=><StudentCard key={person.id} index={index} person={person} score={person.matchScore} reason={person.matchReason} mode={active} mySkills={mySkills} onConnect={connect}/>)}
-          {!displayList.length && <div className="empty-state"><Users size={28}/><p>{emptyText}</p></div>}
-        </div>
+        {active === "Requests"
+          ? <RequestsList connections={connections} busy={busy} onAction={connectionAction} onOpen={connect}
+              emptyText={currentUser ? "No requests yet. Open someone's profile and tap Connect." : "Log in to see your requests."}/>
+          : <div className="student-grid" key={active}>
+            {displayList.map((person,index)=><StudentCard key={person.id} index={index} person={person} score={person.matchScore} reason={person.matchReason} mode={active} mySkills={mySkills} onConnect={connect}/>)}
+            {!displayList.length && <div className="empty-state"><Users size={28}/><p>{emptyText}</p></div>}
+          </div>}
       </section>
 
       <footer><span>campusconnect · Made for curious minds and big ideas.</span><span>© 2026 CampusConnect AI</span></footer>
@@ -221,7 +276,7 @@ function App() {
       <button className="modal-close" aria-label="Close" onClick={()=>setModal(null)}><X size={19}/></button>
       {modal==="auth" ? <AuthModal onSignedIn={signedIn} onNotice={setNotice}/>
         : modal==="profile" ? <ProfileForm profile={profile} token={authToken} onDone={profileChanged} onError={profileFailed}/>
-        : <ProfileView person={modal} onConnect={()=>{setModal(null);setNotice("Connection requests are coming in the next version.")}}/>}
+        : <ProfileView person={modal}>{connectArea(modal)}</ProfileView>}
     </div></div>}
 
     <ChatPanel key={authToken} open={chatOpen} onClose={()=>setChatOpen(false)} token={authToken} onAuthError={expireSession}/>
