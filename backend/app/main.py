@@ -17,6 +17,8 @@ from .recommender import recommend_students
 from .seed import seed_students
 from .migrate import run_migrations
 from .rate_limit import limiter
+from .safety import router as safety_router
+from .visibility import hidden_user_ids, visible
 from .auth import bearer_scheme, get_current_user, get_jwt_secret
 from .auth_routes import router as auth_router
 from .connections import involving, router as connections_router
@@ -58,15 +60,17 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(connections_router)
+app.include_router(safety_router)
 
 
 def require_reader(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
-) -> None:
+) -> User | None:
     """Profiles are for verified students unless PUBLIC_PROFILES is enabled."""
     if not env_flag("PUBLIC_PROFILES"):
-        get_current_user(credentials, db)
+        return get_current_user(credentials, db)
+    return get_current_user(credentials, db) if credentials else None
 
 
 def owned_profile(db: Session, user: User) -> Student | None:
@@ -85,9 +89,13 @@ def health():
     return {"status": "ok", "app": "CampusConnect AI"}
 
 
-@app.get("/api/students", response_model=list[StudentOut], dependencies=[Depends(require_reader)])
-def list_students(search: str = Query(default="", max_length=100), db: Session = Depends(get_db)):
-    students = db.query(Student).order_by(Student.id.desc()).all()
+@app.get("/api/students", response_model=list[StudentOut])
+def list_students(
+    search: str = Query(default="", max_length=100),
+    db: Session = Depends(get_db),
+    viewer: User | None = Depends(require_reader),
+):
+    students = visible(db.query(Student).order_by(Student.id.desc()).all(), hidden_user_ids(db, viewer))
     if search.strip():
         term = search.lower().strip()
         students = [
@@ -149,30 +157,38 @@ def delete_my_profile(db: Session = Depends(get_db), current_user: User = Depend
     return Response(status_code=204)
 
 
-@app.get("/api/students/{student_id}", response_model=StudentOut, dependencies=[Depends(require_reader)])
-def get_student(student_id: int, db: Session = Depends(get_db)):
+@app.get("/api/students/{student_id}", response_model=StudentOut)
+def get_student(student_id: int, db: Session = Depends(get_db), viewer: User | None = Depends(require_reader)):
     student = db.get(Student, student_id)
-    if not student:
+    if not student or student.owner_id in hidden_user_ids(db, viewer):
         raise HTTPException(status_code=404, detail="Student not found")
     return student
 
 
-def ranked_matches(db: Session, student_id: int, limit: int, teammates: bool = False):
+def ranked_matches(db: Session, viewer: User | None, student_id: int, limit: int, teammates: bool = False):
+    hidden = hidden_user_ids(db, viewer)
     target = db.get(Student, student_id)
-    if not target:
+    if not target or target.owner_id in hidden:
         raise HTTPException(status_code=404, detail="Student not found")
-    ranked = recommend_students(target, db.query(Student).all(), limit=limit, teammates=teammates)
+    candidates = visible(db.query(Student).all(), hidden)
+    ranked = recommend_students(target, candidates, limit=limit, teammates=teammates)
     return [{"student": StudentOut.model_validate(x["student"]), "score": x["score"], "reason": x["reason"]} for x in ranked]
 
 
-@app.get("/api/recommendations/{student_id}", dependencies=[Depends(require_reader)])
-def recommendations(student_id: int, limit: int = Query(6, ge=1, le=20), db: Session = Depends(get_db)):
-    return ranked_matches(db, student_id, limit)
+@app.get("/api/recommendations/{student_id}")
+def recommendations(
+    student_id: int, limit: int = Query(6, ge=1, le=20),
+    db: Session = Depends(get_db), viewer: User | None = Depends(require_reader),
+):
+    return ranked_matches(db, viewer, student_id, limit)
 
 
-@app.get("/api/teammates/{student_id}", dependencies=[Depends(require_reader)])
-def teammates(student_id: int, limit: int = Query(6, ge=1, le=20), db: Session = Depends(get_db)):
-    return ranked_matches(db, student_id, limit, teammates=True)
+@app.get("/api/teammates/{student_id}")
+def teammates(
+    student_id: int, limit: int = Query(6, ge=1, le=20),
+    db: Session = Depends(get_db), viewer: User | None = Depends(require_reader),
+):
+    return ranked_matches(db, viewer, student_id, limit, teammates=True)
 
 
 @app.post("/api/assistant")

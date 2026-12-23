@@ -312,3 +312,12 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
 .nav-pills button{padding:8px 12px}
 .tab-bar button{white-space:normal;text-align:center;line-height:1.2;min-width:0;padding:4px 2px}
 .request-group:first-of-type{margin-top:22px}
+
+/* ---------- report and block ---------- */
+.safety-links{display:flex;justify-content:center;gap:18px;margin-top:14px}
+.report-form{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.report-form h4{margin:0}
+.profile-form label.check{display:flex;align-items:center;gap:10px}
+.profile-form label.check input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--accent)}
+.blocked-list{display:grid;gap:8px;max-width:420px;margin:0;padding:0;list-style:none}
+.blocked-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}

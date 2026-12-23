@@ -10,6 +10,7 @@ import ProfileForm from "./components/ProfileForm";
 import ChatPanel from "./components/ChatPanel";
 import ConnectActions from "./components/ConnectActions";
 import RequestsList from "./components/RequestsList";
+import SafetyActions from "./components/SafetyActions";
 
 const TOKEN_KEY = "campusconnect_token";
 const THEME_KEY = "campusconnect_theme";
@@ -52,6 +53,7 @@ function App() {
   const [connections,setConnections] = useState(NO_CONNECTIONS);
   const [linksVersion,setLinksVersion] = useState(0);
   const [busy,setBusy] = useState(false);
+  const [blocks,setBlocks] = useState([]);
 
   useEffect(()=>{
     if (!notice) return;
@@ -72,7 +74,7 @@ function App() {
 
   const clearSession = useCallback(()=>{
     localStorage.removeItem(TOKEN_KEY); setAuthToken(""); setCurrentUser(null); setData(NO_DATA); setSkill("");
-    setConnections(NO_CONNECTIONS); setActive("Discover");
+    setConnections(NO_CONNECTIONS); setBlocks([]); setActive("Discover");
   },[]);
   const expireSession = useCallback(()=>{ clearSession(); setNotice("Your session expired. Please log in again."); },[clearSession]);
 
@@ -104,8 +106,8 @@ function App() {
   useEffect(()=>{
     if (!authToken) return;
     let cancelled = false;
-    const load = () => request("/connections",{token:authToken})
-      .then(result => { if (!cancelled) setConnections(result); })
+    const load = () => Promise.all([request("/connections",{token:authToken}), request("/blocks",{token:authToken})])
+      .then(([links, blocked]) => { if (!cancelled) { setConnections(links); setBlocks(blocked); } })
       .catch(err => { if (!cancelled && err.status === 401) expireSession(); });
     load();
     window.addEventListener("focus", load);
@@ -162,6 +164,20 @@ function App() {
       else setNotice(err.message);
     } finally { setBusy(false); setLinksVersion(v=>v+1); }
   }
+  // Blocking changes who is visible, so reload the campus too.
+  async function safetyAction(path, options, done) {
+    setBusy(true);
+    try {
+      await request(path, { token: authToken, ...options });
+      setModal(null); setNotice(done); setVersion(v=>v+1);
+    } catch (err) {
+      if (err.status === 401) { expireSession(); setModal("auth"); }
+      else setNotice(err.message);
+    } finally { setBusy(false); }
+  }
+  const block = person => safetyAction(`/blocks/${person.id}`, { method: "POST" }, `${person.name} is blocked.`);
+  const report = (person, body) => safetyAction(`/reports/${person.id}`, { method: "POST", body }, "Report sent. Thank you.");
+  const unblock = entry => safetyAction(`/blocks/${entry.id}`, { method: "DELETE" }, `${entry.name} is unblocked.`);
   function linkTo(person) {
     for (const state of ["incoming","outgoing","accepted"]) {
       const found = connections[state].find(x=>x.student.id === person.id);
@@ -256,7 +272,7 @@ function App() {
         </div>}
         {banner && <div className="demo-notice">{banner}</div>}
         {active === "Requests"
-          ? <RequestsList connections={connections} busy={busy} onAction={connectionAction} onOpen={connect}
+          ? <RequestsList connections={connections} blocks={blocks} onUnblock={unblock} busy={busy} onAction={connectionAction} onOpen={connect}
               emptyText={currentUser ? "No requests yet. Open someone's profile and tap Connect." : "Log in to see your requests."}/>
           : <div className="student-grid" key={active}>
             {displayList.map((person,index)=><StudentCard key={person.id} index={index} person={person} score={person.matchScore} reason={person.matchReason} mode={active} mySkills={mySkills} onConnect={connect}/>)}
@@ -276,7 +292,10 @@ function App() {
       <button className="modal-close" aria-label="Close" onClick={()=>setModal(null)}><X size={19}/></button>
       {modal==="auth" ? <AuthModal onSignedIn={signedIn} onNotice={setNotice}/>
         : modal==="profile" ? <ProfileForm profile={profile} token={authToken} onDone={profileChanged} onError={profileFailed}/>
-        : <ProfileView person={modal}>{connectArea(modal)}</ProfileView>}
+        : <ProfileView person={modal}>
+            {connectArea(modal)}
+            {currentUser && modal.connectable && modal.id !== profile?.id && <SafetyActions key={modal.id} person={modal} busy={busy} onBlock={block} onReport={report}/>}
+          </ProfileView>}
     </div></div>}
 
     <ChatPanel key={authToken} open={chatOpen} onClose={()=>setChatOpen(false)} token={authToken} onAuthError={expireSession}/>

@@ -14,6 +14,7 @@ An AI-powered campus networking platform that helps students discover project pa
 - **Student profiles:** create, edit or delete a profile with course, year, bio, skills, interests, goals and what you're looking for
 - **Discover and search:** browse the campus community and filter by skills and interests
 - **Connection requests:** send, accept, decline or cancel; email addresses are shared only after a request is accepted
+- **Report and block:** blocked students are hidden from each other; reports are saved and can be emailed to a moderator
 - **Recommendations ("For you"):** TF-IDF and cosine-similarity matching against your own profile
 - **Team builder:** find teammates who bring a missing skill or a fresh perspective
 - **Campus AI chatbot:** assistant powered by Groq
@@ -145,6 +146,26 @@ alembic revision --autogenerate -m "describe the change"
 | Render env vars | `JWT_SECRET_KEY`, `DATABASE_URL`, `GROQ_API_KEY`, `BREVO_API_KEY`, `BREVO_FROM_EMAIL` |
 | Vercel (frontend) | Root directory `frontend`, env var `VITE_API_URL` set to the Render URL (no trailing slash) |
 | CORS | Set `CORS_ORIGINS` on Render to a comma-separated list of frontend URLs |
+
+## Handling reports
+
+Set `REPORT_EMAIL` on Render to receive each report by email. All reports are also kept in the database:
+
+```sql
+SELECT r.id, r.created_at, r.reason, r.details, reported.email AS reported, reporter.email AS reported_by
+FROM reports r
+JOIN users reported ON reported.id = r.reported_id
+JOIN users reporter ON reporter.id = r.reporter_id
+ORDER BY r.created_at DESC;
+```
+
+To suspend an account (it is signed out, cannot log in, and its profile is hidden):
+
+```sql
+UPDATE users SET is_suspended = true WHERE email = 'someone@iilm.edu';
+```
+
+Set it back to `false` to restore the account.
 
 ## Security notes
 
