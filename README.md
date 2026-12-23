@@ -11,19 +11,17 @@ An AI-powered campus networking platform that helps students discover project pa
 
 ## Features
 
-- **Student profiles:** create a profile with course, year, bio, skills, interests, goals and what you're looking for
+- **Student profiles:** create, edit or delete a profile with course, year, bio, skills, interests, goals and what you're looking for
 - **Discover and search:** browse the campus community and filter by skills and interests
-- **AI recommendations ("For you"):** interest-based ML recommender that suggests compatible students
-- **TF-IDF + cosine-similarity recommendations and teammate suggestions
-- **Groq-powered campus assistant
-- **IILM-only account registration (`@iilm.edu`)
+- **Recommendations ("For you"):** TF-IDF and cosine-similarity matching against your own profile
 - **Team builder:** find teammates who bring a missing skill or a fresh perspective
-- **Campus AI chatbot:** assistant powered by Groq LLMs
-- **Secure authentication:** JWT-based login with hashed passwords
-- **Email verification:** one-time passcode (OTP) sent on sign-up, with expiry and attempt limits
+- **Campus AI chatbot:** assistant powered by Groq
+- **University-only accounts:** registration limited to `@iilm.edu`; profiles are visible only after login
+- **Secure authentication:** JWT login, hashed passwords, rate limits
+- **Email verification:** one-time code with expiry and attempt limits
 
 ## Requirements
-- Python 3.10+
+- Python 3.11+
 - Node.js 18+
 - PostgreSQL 14+ (recommended for this setup)
 
@@ -85,14 +83,14 @@ venv\Scripts\activate          # Windows
 pip install -r requirements.txt
 ```
 
-Create `backend/.env`:
+Create your settings file and set `JWT_SECRET_KEY` (the server will not start without it):
 
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
-SECRET_KEY=a-long-random-string
-GROQ_API_KEY=your-groq-key
-# plus the email / SMTP settings your app uses for OTP
+```bash
+cp .env.example .env          # Windows: copy .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
+
+[`backend/.env.example`](backend/.env.example) lists every setting. Registration needs Brevo or SMTP email settings. Without `DATABASE_URL`, a local SQLite file is used. Set `SEED_DEMO_DATA=true` if you want fictional students to develop against.
 
 Start the server:
 
@@ -100,7 +98,7 @@ Start the server:
 uvicorn app.main:app --reload
 ```
 
-API docs: http://127.0.0.1:8000/docs
+Database migrations run automatically at startup. API docs: http://127.0.0.1:8000/docs
 
 ### 3. Frontend
 
@@ -109,14 +107,32 @@ cd frontend
 npm install
 ```
 
-Create `frontend/.env`:
-
-```env
-VITE_API_URL=http://127.0.0.1:8000
-```
-
 ```bash
 npm run dev
+```
+
+The dev server forwards `/api` to `http://127.0.0.1:8000`, so no frontend `.env` is needed.
+
+## Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest                         # set TEST_DATABASE_URL to use a throwaway PostgreSQL database
+
+cd ../frontend
+npm test
+npm run build
+```
+
+The tests **drop every table** in `TEST_DATABASE_URL`, so never point it at real data.
+
+## Database changes
+
+After editing `backend/app/models.py`, create a migration from `backend/`, then review it:
+
+```bash
+alembic revision --autogenerate -m "describe the change"
 ```
 
 ## Deployment
@@ -124,21 +140,21 @@ npm run dev
 | Service | Setting |
 |---|---|
 | Render (backend) | Root directory `backend`, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
-| Render env vars | `DATABASE_URL`, `SECRET_KEY`, `GROQ_API_KEY`, email settings |
+| Render env vars | `JWT_SECRET_KEY`, `DATABASE_URL`, `GROQ_API_KEY`, `BREVO_API_KEY`, `BREVO_FROM_EMAIL` |
 | Vercel (frontend) | Root directory `frontend`, env var `VITE_API_URL` set to the Render URL (no trailing slash) |
-| CORS | Add the Vercel URL to the allowed origins in `backend/app/main.py` |
+| CORS | Set `CORS_ORIGINS` on Render to a comma-separated list of frontend URLs |
 
 ## Security notes
 
 - Secrets live in environment variables and are never committed (`.env` is in `.gitignore`)
 - Passwords are stored as hashes
 - OTP codes are stored hashed, expire, and limit attempts
+- Login, verification emails and the AI assistant are rate limited. The counters are held in memory, so they reset on restart and are not shared between instances
 
 ## Roadmap
 
-- Alembic database migrations
-- Automated tests and CI with GitHub Actions
-- Rate limiting on login and OTP endpoints
+- Shared rate-limit storage for multiple instances
+- Password reset
 - Team formation and messaging between students
 
 ## Author

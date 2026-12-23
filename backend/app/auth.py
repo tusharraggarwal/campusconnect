@@ -33,10 +33,15 @@ def hash_code(code: str) -> str:
     return hashlib.sha256(code.encode("utf-8")).hexdigest()
 
 
-def create_access_token(user_id: int) -> str:
+def get_jwt_secret() -> str:
     secret = os.getenv("JWT_SECRET_KEY", "")
     if len(secret) < 32:
         raise RuntimeError("JWT_SECRET_KEY must be set to a random value of at least 32 characters.")
+    return secret
+
+
+def create_access_token(user_id: int) -> str:
+    secret = get_jwt_secret()
     now = datetime.now(timezone.utc)
     payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(minutes=60)}
     return jwt.encode(payload, secret, algorithm="HS256")
@@ -125,7 +130,7 @@ def get_current_user(
     try:
         payload = jwt.decode(
             credentials.credentials,
-            os.getenv("JWT_SECRET_KEY", ""),
+            get_jwt_secret(),
             algorithms=["HS256"],
         )
         user_id = int(payload.get("sub", ""))

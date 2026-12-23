@@ -1,8 +1,51 @@
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Annotated
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, Field, ConfigDict, StringConstraints, field_validator
+
+# Arbitrary image hosts would let a profile owner track everyone who views it.
+AVATAR_HOSTS = {"i.pravatar.cc", "ui-avatars.com"}
+
+
+def is_allowed_avatar(url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    return url == "" or (parts.scheme == "https" and parts.netloc in AVATAR_HOSTS)
+
+
+def _text(max_length: int, min_length: int = 0):
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length)]
+
+
+Tags = Annotated[list[_text(50, 1)], Field(max_length=20)]
 
 
 class StudentCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=100)
+    name: _text(100, 2)
+    course: _text(120) = ""
+    year: _text(40) = ""
+    bio: _text(1000) = ""
+    skills: Tags = []
+    interests: Tags = []
+    goals: Tags = []
+    looking_for: _text(200) = ""
+    avatar: _text(500) = ""
+
+    @field_validator("avatar")
+    @classmethod
+    def check_avatar(cls, value: str) -> str:
+        if not is_allowed_avatar(value):
+            raise ValueError("Avatar must be an https URL from an approved image host.")
+        return value
+
+
+class StudentOut(BaseModel):
+    """Deliberately lenient: rows saved before the input limits must still load."""
+
+    id: int
+    name: str
     course: str = ""
     year: str = ""
     bio: str = ""
@@ -11,13 +54,13 @@ class StudentCreate(BaseModel):
     goals: list[str] = []
     looking_for: str = ""
     avatar: str = ""
-
-
-class StudentOut(StudentCreate):
-    id: int
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("avatar")
+    @classmethod
+    def hide_unapproved_avatar(cls, value: str) -> str:
+        return value if is_allowed_avatar(value) else ""
 
 
 class AssistantRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
-    student_id: int | None = None
