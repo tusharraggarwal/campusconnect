@@ -54,6 +54,7 @@ class StudentOut(BaseModel):
     goals: list[str] = []
     looking_for: str = ""
     avatar: str = ""
+    connectable: bool = False
     model_config = ConfigDict(from_attributes=True)
 
     @field_validator("avatar")

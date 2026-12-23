@@ -1,7 +1,6 @@
-import { MessageCircle } from "lucide-react";
 import { Avatar } from "./StudentCard";
 
-export default function ProfileView({ person, onConnect }) {
+export default function ProfileView({ person, children }) {
   const groups = [["Skills", person.skills], ["Interests", person.interests], ["Goals", person.goals]];
   return <>
     <div className="profile-cover"/>
@@ -15,6 +14,6 @@ export default function ProfileView({ person, onConnect }) {
       <div className="tags">{items.map(item => <span className="tag" key={item}>{item}</span>)}</div>
     </section>)}
     <div className="looking-box"><b>Looking for</b><p>{person.looking_for || "Open to meeting new people and collaborating."}</p></div>
-    <button className="primary-button full-width" onClick={onConnect}><MessageCircle size={17}/> Interested in connecting</button>
+    {children}
   </>;
 }

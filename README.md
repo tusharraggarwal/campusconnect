@@ -13,6 +13,7 @@ An AI-powered campus networking platform that helps students discover project pa
 
 - **Student profiles:** create, edit or delete a profile with course, year, bio, skills, interests, goals and what you're looking for
 - **Discover and search:** browse the campus community and filter by skills and interests
+- **Connection requests:** send, accept, decline or cancel; email addresses are shared only after a request is accepted
 - **Recommendations ("For you"):** TF-IDF and cosine-similarity matching against your own profile
 - **Team builder:** find teammates who bring a missing skill or a fresh perspective
 - **Campus AI chatbot:** assistant powered by Groq
@@ -155,7 +156,7 @@ alembic revision --autogenerate -m "describe the change"
 
 - Shared rate-limit storage for multiple instances
 - Password reset
-- Team formation and messaging between students
+- Team formation and in-app messaging between students
 
 ## Author
 

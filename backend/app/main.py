@@ -19,6 +19,7 @@ from .migrate import run_migrations
 from .rate_limit import limiter
 from .auth import bearer_scheme, get_current_user, get_jwt_secret
 from .auth_routes import router as auth_router
+from .connections import involving, router as connections_router
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(connections_router)
 
 
 def require_reader(
@@ -142,6 +144,7 @@ def update_my_profile(
 @app.delete("/api/students/me", status_code=204)
 def delete_my_profile(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     db.delete(require_profile(db, current_user))
+    involving(db, current_user.id).delete(synchronize_session=False)
     db.commit()
     return Response(status_code=204)
 

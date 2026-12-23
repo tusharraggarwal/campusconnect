@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Integer, String, Text, JSON, DateTime, Boolean, ForeignKey
+from sqlalchemy import Integer, String, Text, JSON, DateTime, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from .database import Base
 
@@ -19,6 +19,11 @@ class Student(Base):
     looking_for: Mapped[str] = mapped_column(String(200), default="")
     avatar: Mapped[str] = mapped_column(String(500), default="")
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, unique=True)
+
+    @property
+    def connectable(self) -> bool:
+        """Sample profiles have no account behind them."""
+        return self.owner_id is not None
 
 
 class User(Base):
@@ -40,4 +45,19 @@ class EmailVerification(Base):
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class Connection(Base):
+    """One row per pair of users, whichever of them asked first."""
+
+    __tablename__ = "connections"
+    __table_args__ = (UniqueConstraint("low_user_id", "high_user_id", name="uq_connections_pair"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    low_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    high_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    requester_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    # pending | accepted | declined | withdrawn (cancelled after being declined)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
