@@ -10,7 +10,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BACKEND_DIR / ".env")
 
 # PostgreSQL is used when DATABASE_URL is configured; SQLite remains a local fallback.
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./campusconnect.db")
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'campusconnect.db'}")
 
 engine_options = {"pool_pre_ping": True}
 if DATABASE_URL.startswith("sqlite"):

@@ -1,8 +1,11 @@
+import logging
 import os
 import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .auth import (
@@ -11,12 +14,15 @@ from .auth import (
 )
 from .database import get_db
 from .models import EmailVerification, User
+from .rate_limit import limiter
 from .auth_schemas import (
     LoginRequest, RegisterRequest, TokenResponse, UserOut, VerifyEmailRequest,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 ALLOWED_DOMAIN = os.getenv("UNIVERSITY_EMAIL_DOMAIN", "iilm.edu").lower()
+logger = logging.getLogger(__name__)
+MAX_CODE_ATTEMPTS = 5
 
 
 def issue_verification(db: Session, user: User) -> None:
@@ -32,6 +38,20 @@ def issue_verification(db: Session, user: User) -> None:
     send_verification_email(user.email, code)
 
 
+def send_code_or_fail(db: Session, user: User) -> None:
+    limiter.hit(
+        f"otp:{user.email}", limit=5, window=3600,
+        detail="Too many verification codes requested. Try again in an hour.",
+    )
+    try:
+        issue_verification(db, user)
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Could not send verification email")
+        raise HTTPException(status_code=503, detail="Could not send verification email. Please try again later.")
+
+
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     email = str(payload.email).strip().lower()
@@ -44,12 +64,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         latest = db.query(EmailVerification).filter(EmailVerification.user_id == existing.id).first()
         if latest and latest.created_at > datetime.utcnow() - timedelta(seconds=60):
             raise HTTPException(status_code=429, detail="Please wait one minute before requesting another code.")
-        try:
-            issue_verification(db, existing)
-            db.commit()
-        except Exception as exc:
-            db.rollback()
-            raise HTTPException(status_code=503, detail=f"Could not send verification email: {str(exc)[:180]}")
+        send_code_or_fail(db, existing)
         return {"message": "A new verification code has been sent.", "email": email}
 
     user = User(
@@ -59,13 +74,12 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         is_verified=False,
     )
     db.add(user)
-    db.flush()
     try:
-        issue_verification(db, user)
-        db.commit()
-    except Exception as exc:
+        db.flush()
+    except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=503, detail=f"Could not send verification email: {str(exc)[:180]}")
+        raise HTTPException(status_code=409, detail="Registration already in progress. Please wait a moment.")
+    send_code_or_fail(db, user)
     return {"message": "Verification code sent to your university email.", "email": email}
 
 
@@ -76,21 +90,28 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=404, detail="Account not found. Register first.")
     if user.is_verified:
-        token = create_access_token(user.id)
-        return {"access_token": token, "user": user}
+        # Never issue a token here: no code or password has been checked.
+        raise HTTPException(status_code=400, detail="This email is already verified. Please log in.")
     record = db.query(EmailVerification).filter(EmailVerification.user_id == user.id).first()
     if not record:
-        raise HTTPException(status_code=400, detail="No active verification code. Register again to request one.")
+        raise HTTPException(status_code=400, detail="No active verification code. Request a new one.")
     if record.expires_at < datetime.utcnow():
         db.delete(record)
         db.commit()
-        raise HTTPException(status_code=400, detail="Verification code expired. Register again to request a new one.")
-    if record.attempts >= 5:
+        raise HTTPException(status_code=400, detail="Verification code expired. Request a new one.")
+    # Count the attempt in one statement so parallel guesses cannot exceed the cap.
+    counted = db.execute(
+        update(EmailVerification)
+        .where(EmailVerification.id == record.id, EmailVerification.attempts < MAX_CODE_ATTEMPTS)
+        .values(attempts=EmailVerification.attempts + 1)
+    )
+    db.commit()
+    if counted.rowcount != 1:
         raise HTTPException(status_code=429, detail="Too many incorrect attempts. Request a new code.")
     if not secrets.compare_digest(record.code_hash, hash_code(payload.code)):
-        record.attempts += 1
-        db.commit()
         raise HTTPException(status_code=400, detail="Incorrect verification code.")
+    user.full_name = payload.full_name
+    user.password_hash = hash_password(payload.password)
     user.is_verified = True
     db.delete(record)
     db.commit()
@@ -101,11 +122,16 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     email = str(payload.email).strip().lower()
+    limiter.hit(
+        f"login:{email}", limit=10, window=900,
+        detail="Too many login attempts. Try again in a few minutes.",
+    )
     user = db.query(User).filter(User.email == email).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
     if not user.is_verified:
         raise HTTPException(status_code=403, detail="Verify your university email before logging in.")
+    limiter.reset(f"login:{email}")
     return {"access_token": create_access_token(user.id), "user": user}
 
 
@@ -125,10 +151,5 @@ def resend_verification(email: str, db: Session = Depends(get_db)):
     latest = db.query(EmailVerification).filter(EmailVerification.user_id == user.id).first()
     if latest and latest.created_at > datetime.utcnow() - timedelta(seconds=60):
         raise HTTPException(status_code=429, detail="Please wait one minute before requesting another code.")
-    try:
-        issue_verification(db, user)
-        db.commit()
-    except Exception as exc:
-        db.rollback()
-        raise HTTPException(status_code=503, detail=f"Could not send verification email: {str(exc)[:180]}")
+    send_code_or_fail(db, user)
     return {"message": "A new verification code has been sent."}

@@ -1,0 +1,8 @@
+export const demoFallback = [
+  {id:1,name:"Aarav Sharma",course:"B.Tech CSE",year:"2nd Year",bio:"Building practical AI products and exploring computer vision.",skills:["Python","Machine Learning","PyTorch","OpenCV"],interests:["AI","Hackathons","Badminton"],avatar:"https://i.pravatar.cc/160?img=12"},
+  {id:2,name:"Meera Kapoor",course:"B.Tech IT",year:"2nd Year",bio:"Frontend developer who enjoys turning ideas into clean products.",skills:["React","JavaScript","CSS","Figma"],interests:["Startups","Design","Hackathons"],avatar:"https://i.pravatar.cc/160?img=47"},
+  {id:3,name:"Kabir Verma",course:"B.Tech CSE",year:"3rd Year",bio:"Backend developer interested in scalable APIs and cloud systems.",skills:["Python","FastAPI","PostgreSQL","Docker"],interests:["Open Source","Cloud","AI"],avatar:"https://i.pravatar.cc/160?img=14"},
+  {id:4,name:"Ananya Singh",course:"B.Tech CSE",year:"1st Year",bio:"Learning data science and loves solving real-world problems.",skills:["Python","SQL","Pandas","Statistics"],interests:["Data Science","Reading","Badminton"],avatar:"https://i.pravatar.cc/160?img=44"},
+  {id:5,name:"Rohan Malhotra",course:"B.Des",year:"2nd Year",bio:"Product designer focused on accessible digital experiences.",skills:["UI/UX","Figma","Prototyping","User Research"],interests:["Product Design","Startups","Photography"],avatar:"https://i.pravatar.cc/160?img=13"},
+  {id:6,name:"Ishita Rao",course:"B.Tech CSE",year:"3rd Year",bio:"NLP enthusiast experimenting with LLM applications and RAG.",skills:["Python","NLP","Transformers","LangChain"],interests:["Generative AI","Research","Open Source"],avatar:"https://i.pravatar.cc/160?img=49"}
+];

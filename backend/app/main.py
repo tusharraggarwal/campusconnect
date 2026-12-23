@@ -1,33 +1,54 @@
+import logging
 import os
-from pathlib import Path
-from dotenv import load_dotenv
-from fastapi import FastAPI, Depends, HTTPException, Query
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Depends, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from groq import Groq
 
-from .database import Base, engine, get_db
+# Importing .database first loads backend/.env for every module below.
+from .database import SessionLocal, get_db
 from .models import Student, User
 from .schemas import StudentCreate, StudentOut, AssistantRequest
 from .recommender import recommend_students
 from .seed import seed_students
-from .auth import get_current_user
+from .migrate import run_migrations
+from .rate_limit import limiter
+from .auth import bearer_scheme, get_current_user, get_jwt_secret
 from .auth_routes import router as auth_router
-from fastapi.middleware.cors import CORSMiddleware
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+logger = logging.getLogger(__name__)
 
-Base.metadata.create_all(bind=engine)
-app = FastAPI(
-    title="CampusConnect AI API", 
-    version="1.0.0"
-    ) 
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:5173,http://127.0.0.1:5173,https://campusconnect-three-rho.vercel.app"
+)
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+
+
+def env_flag(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes"}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    get_jwt_secret()  # fail at startup, not on the first login
+    run_migrations()
+    if env_flag("SEED_DEMO_DATA"):
+        with SessionLocal() as db:
+            seed_students(db)
+    yield
+
+
+app = FastAPI(title="CampusConnect AI API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "https://campusconnect-three-rho.vercel.app",
+        origin.strip().rstrip("/")
+        for origin in os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",")
+        if origin.strip()
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -36,23 +57,25 @@ app.add_middleware(
 
 app.include_router(auth_router)
 
-@app.on_event("startup")
-def startup():
-    # Add the nullable profile-owner column to existing databases without
-    # disturbing existing student rows.
-    from sqlalchemy import inspect, text
-    inspector = inspect(engine)
-    if "students" in inspector.get_table_names():
-        columns = {column["name"] for column in inspector.get_columns("students")}
-        if "owner_id" not in columns:
-            with engine.begin() as connection:
-                connection.execute(text("ALTER TABLE students ADD COLUMN owner_id INTEGER"))
-    from .database import SessionLocal
-    db = SessionLocal()
-    try:
-        seed_students(db)
-    finally:
-        db.close()
+
+def require_reader(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> None:
+    """Profiles are for verified students unless PUBLIC_PROFILES is enabled."""
+    if not env_flag("PUBLIC_PROFILES"):
+        get_current_user(credentials, db)
+
+
+def owned_profile(db: Session, user: User) -> Student | None:
+    return db.query(Student).filter(Student.owner_id == user.id).first()
+
+
+def require_profile(db: Session, user: User) -> Student:
+    student = owned_profile(db, user)
+    if not student:
+        raise HTTPException(status_code=404, detail="You have not created a student profile yet.")
+    return student
 
 
 @app.get("/api/health")
@@ -60,16 +83,16 @@ def health():
     return {"status": "ok", "app": "CampusConnect AI"}
 
 
-@app.get("/api/students", response_model=list[StudentOut])
-def list_students(search: str = Query(default=""), db: Session = Depends(get_db)):
+@app.get("/api/students", response_model=list[StudentOut], dependencies=[Depends(require_reader)])
+def list_students(search: str = Query(default="", max_length=100), db: Session = Depends(get_db)):
     students = db.query(Student).order_by(Student.id.desc()).all()
     if search.strip():
         term = search.lower().strip()
         students = [
             s for s in students
             if term in s.name.lower()
-            or term in s.course.lower()
-            or term in s.bio.lower()
+            or term in (s.course or "").lower()
+            or term in (s.bio or "").lower()
             or any(term in x.lower() for x in (s.skills or []) + (s.interests or []))
         ]
     return students
@@ -81,17 +104,49 @@ def create_student(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    existing = db.query(Student).filter(Student.owner_id == current_user.id).first()
-    if existing:
-        raise HTTPException(status_code=409, detail="You already have a student profile. Profile editing will be added next.")
+    conflict = HTTPException(status_code=409, detail="You already have a student profile. Edit it instead.")
+    if owned_profile(db, current_user):
+        raise conflict
     student = Student(**payload.model_dump(), owner_id=current_user.id)
     db.add(student)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise conflict
+    db.refresh(student)
+    return student
+
+
+# The /me routes must stay above /{student_id}.
+@app.get("/api/students/me", response_model=StudentOut)
+def get_my_profile(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return require_profile(db, current_user)
+
+
+@app.put("/api/students/me", response_model=StudentOut)
+def update_my_profile(
+    payload: StudentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    student = require_profile(db, current_user)
+    # Only replace fields the client sent, so an omitted avatar is kept.
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(student, field, value)
     db.commit()
     db.refresh(student)
     return student
 
 
-@app.get("/api/students/{student_id}", response_model=StudentOut)
+@app.delete("/api/students/me", status_code=204)
+def delete_my_profile(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db.delete(require_profile(db, current_user))
+    db.commit()
+    return Response(status_code=204)
+
+
+@app.get("/api/students/{student_id}", response_model=StudentOut, dependencies=[Depends(require_reader)])
 def get_student(student_id: int, db: Session = Depends(get_db)):
     student = db.get(Student, student_id)
     if not student:
@@ -99,22 +154,22 @@ def get_student(student_id: int, db: Session = Depends(get_db)):
     return student
 
 
-@app.get("/api/recommendations/{student_id}")
-def recommendations(student_id: int, limit: int = 6, db: Session = Depends(get_db)):
+def ranked_matches(db: Session, student_id: int, limit: int, teammates: bool = False):
     target = db.get(Student, student_id)
     if not target:
         raise HTTPException(status_code=404, detail="Student not found")
-    ranked = recommend_students(target, db.query(Student).all(), limit=min(limit, 20))
+    ranked = recommend_students(target, db.query(Student).all(), limit=limit, teammates=teammates)
     return [{"student": StudentOut.model_validate(x["student"]), "score": x["score"], "reason": x["reason"]} for x in ranked]
 
 
-@app.get("/api/teammates/{student_id}")
-def teammates(student_id: int, limit: int = 6, db: Session = Depends(get_db)):
-    target = db.get(Student, student_id)
-    if not target:
-        raise HTTPException(status_code=404, detail="Student not found")
-    ranked = recommend_students(target, db.query(Student).all(), limit=min(limit, 20), teammates=True)
-    return [{"student": StudentOut.model_validate(x["student"]), "score": x["score"], "reason": x["reason"]} for x in ranked]
+@app.get("/api/recommendations/{student_id}", dependencies=[Depends(require_reader)])
+def recommendations(student_id: int, limit: int = Query(6, ge=1, le=20), db: Session = Depends(get_db)):
+    return ranked_matches(db, student_id, limit)
+
+
+@app.get("/api/teammates/{student_id}", dependencies=[Depends(require_reader)])
+def teammates(student_id: int, limit: int = Query(6, ge=1, le=20), db: Session = Depends(get_db)):
+    return ranked_matches(db, student_id, limit, teammates=True)
 
 
 @app.post("/api/assistant")
@@ -129,22 +184,25 @@ def assistant(
             "reply": "The AI assistant is not configured yet. Add GROQ_API_KEY to backend/.env. Your CampusConnect profiles and ML recommendations work without it."
         }
 
-    profile_context = ""
-    owned_profile = db.query(Student).filter(Student.owner_id == current_user.id).first()
-    if owned_profile:
-        payload.student_id = owned_profile.id
-    if payload.student_id:
-        student = db.get(Student, payload.student_id)
-        if student:
-            profile_context = (
-                f"\nCurrent student profile: {student.name}; skills: {', '.join(student.skills or [])}; "
-                f"interests: {', '.join(student.interests or [])}; goals: {', '.join(student.goals or [])}."
-            )
+    busy = "You're sending messages too quickly. Please try again later."
+    limiter.hit(f"ai-minute:{current_user.id}", limit=10, window=60, detail=busy)
+    limiter.hit(f"ai-day:{current_user.id}", limit=100, window=86400, detail=busy)
 
+    profile_context = ""
+    student = owned_profile(db, current_user)
+    if student:
+        profile_context = (
+            f"\nCurrent student profile: {student.name}; skills: {', '.join(student.skills or [])}; "
+            f"interests: {', '.join(student.interests or [])}; goals: {', '.join(student.goals or [])}."
+        )
+
+    model = os.getenv("GROQ_MODEL") or DEFAULT_GROQ_MODEL
+    # Reasoning tokens count toward the limit, so keep effort low and leave headroom.
+    extra = {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else {}
     try:
         client = Groq(api_key=api_key)
         completion = client.chat.completions.create(
-            model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+            model=model,
             messages=[
                 {"role": "system", "content": (
                     "You are CampusConnect's friendly campus collaboration assistant. "
@@ -155,8 +213,10 @@ def assistant(
                 {"role": "user", "content": payload.message},
             ],
             temperature=0.6,
-            max_tokens=500,
+            max_completion_tokens=1500,
+            **extra,
         )
-        return {"reply": completion.choices[0].message.content}
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"AI provider error: {str(exc)[:240]}")
+        return {"reply": completion.choices[0].message.content or "I couldn't generate a response."}
+    except Exception:
+        logger.exception("AI provider request failed")
+        raise HTTPException(status_code=502, detail="The AI assistant is unavailable right now. Please try again later.")
