@@ -44,6 +44,17 @@ function App() {
   const [authToken,setAuthToken] = useState(()=>localStorage.getItem(TOKEN_KEY) || "");
   const [currentUser,setCurrentUser] = useState(null);
 
+  useEffect(()=>{
+    if (!notice) return;
+    const timer = setTimeout(()=>setNotice(""), 5000);
+    return ()=>clearTimeout(timer);
+  },[notice]);
+  useEffect(()=>{
+    const onKey = e => { if (e.key === "Escape") { setModal(null); setChatOpen(false); } };
+    window.addEventListener("keydown", onKey);
+    return ()=>window.removeEventListener("keydown", onKey);
+  },[]);
+
   const clearSession = useCallback(()=>{
     localStorage.removeItem(TOKEN_KEY); setAuthToken(""); setCurrentUser(null); setData(NO_DATA);
   },[]);
@@ -116,12 +127,15 @@ function App() {
     "Find teammates": { kicker: "COLLABORATION / TEAM BUILDER", title: <>Build better. <span>Together.</span></>, description: "Find collaborators with complementary strengths and shared ambitions.", section: "Potential teammates", detail: "Explore people who could bring a missing skill or fresh perspective to your project." }
   }[active];
 
+  const comingSoon = feature => setNotice(`${feature} are coming in the next version.`);
+  const tabs = [["Discover",Compass],["For you",Sparkles],["Find teammates",Users]];
+
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Users size={20}/></span><span>campus<span className="brand-accent">connect</span><sup>AI</sup></span></a>
       <div className="workspace-label">WORKSPACE</div>
       <nav>
-        {[["Discover",Compass],["For you",Sparkles],["Find teammates",Users]].map(([label,Icon])=><button key={label} className={`nav-link ${active===label?"selected":""}`} onClick={()=>setActive(label)}><Icon size={18}/>{label}{label==="For you"&&<span className="nav-dot"/>}</button>)}
+        {tabs.map(([label,Icon])=><button key={label} className={`nav-link ${active===label?"selected":""}`} onClick={()=>setActive(label)}><Icon size={18}/>{label}{label==="For you"&&<span className="nav-dot"/>}</button>)}
       </nav>
       <div className="workspace-label network-label">CAMPUS INTELLIGENCE</div>
       <div className="sidebar-feature"><div className="feature-icon"><Zap size={15}/></div><div><b>AI match engine</b><span>Finding your next connection</span></div><i/></div>
@@ -135,8 +149,11 @@ function App() {
       <header className="topbar">
         <div className="mobile-brand"><span className="brand-mark"><Users size={18}/></span>campusconnect<sup>AI</sup></div>
         <div className="breadcrumb">Community <span>/</span> <b>{active}</b></div>
-        <div className="top-actions"><span className={`api-status ${apiOnline?"online":""}`}><i/>{apiOnline?"API connected":"Demo preview"}</span><button className="icon-button notification"><Bell size={18}/></button>{currentUser?<button className="outline-button" onClick={logout}>Log out</button>:<button className="outline-button" onClick={()=>setModal("auth")}>Log in</button>}<button className="primary-button compact" onClick={openProfile}><Plus size={16}/> {profile ? "Edit profile" : "Create profile"}</button></div>
+        <div className="top-actions"><span className={`api-status ${apiOnline?"online":""}`}><i/>{apiOnline?"API connected":"Demo preview"}</span><button className="icon-button notification" aria-label="Notifications" onClick={()=>comingSoon("Notifications")}><Bell size={18}/></button>{currentUser?<button className="outline-button" onClick={logout}>Log out</button>:<button className="outline-button" onClick={()=>setModal("auth")}>Log in</button>}<button className="primary-button compact" onClick={openProfile}><Plus size={16}/> {profile ? "Edit profile" : "Create profile"}</button></div>
       </header>
+      <nav className="mobile-tabs" aria-label="Sections">
+        {tabs.map(([label,Icon])=><button key={label} className={active===label?"selected":""} aria-current={active===label?"page":undefined} onClick={()=>{setActive(label);window.scrollTo(0,0);}}><Icon size={15}/>{label}</button>)}
+      </nav>
 
       <section className="command-header">
         <div className="command-heading">
@@ -145,7 +162,7 @@ function App() {
           <p>{pageCopy.description}</p>
           <div className="command-actions">
             <button className="primary-button" onClick={()=>document.getElementById("people")?.scrollIntoView({behavior:"smooth"})}><Compass size={16}/> Explore network <ArrowRight size={16}/></button>
-            <button className="outline-button" onClick={openProfile}><Plus size={15}/> Build your profile</button>
+            <button className="outline-button" onClick={openProfile}><Plus size={15}/> {profile ? "Edit your profile" : "Build your profile"}</button>
           </div>
         </div>
         <div className="intelligence-panel">
@@ -166,7 +183,7 @@ function App() {
           <div className="dashboard-section-title"><div><div className="eyebrow">{pageCopy.kicker}</div><h2>{pageCopy.section}</h2><p>{pageCopy.detail}</p></div><span className="result-count">{displayList.length} RESULTS</span></div>
           <div className="filter-row"><div className="search-box"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search people, skills, interests..."/></div><div className="filter-label"><Sparkles size={15}/> {active==="For you"?"ML-powered matches":active==="Find teammates"?"Complementary skills":"Explore students"}</div></div>
           {banner && <div className="demo-notice">{banner}</div>}
-          <div className="student-grid">{displayList.map(person=><StudentCard key={person.id} person={person} score={person.matchScore} reason={person.matchReason} mode={active} onConnect={connect}/>)}{!displayList.length&&<div className="empty-state">{emptyText}</div>}</div>
+          <div className="student-grid">{displayList.map(person=><StudentCard key={person.id} person={person} score={person.matchScore} reason={person.matchReason} mode={active} onConnect={connect} onSave={()=>comingSoon("Saved profiles")}/>)}{!displayList.length&&<div className="empty-state">{emptyText}</div>}</div>
         </div>
         <aside className="dashboard-rail">
           <div className="rail-card focus-card"><div className="rail-card-heading"><span className="rail-icon"><Sparkles size={15}/></span><span>AI INSIGHT</span><span className="rail-live">● ACTIVE</span></div><h3>{active === "Find teammates" ? "Build a balanced team" : active === "For you" ? "Your next connection is closer" : "Your campus is full of potential"}</h3><p>{active === "Find teammates" ? "Look for collaborators whose strengths add something different to your own." : active === "For you" ? "Explore students with overlapping interests, skills and goals." : "Discover people beyond your usual circle and find new opportunities to collaborate."}</p><div className="insight-graphic"><div className="insight-node node-main"><Bot size={17}/></div><span className="insight-line line-one"/><span className="insight-line line-two"/><span className="insight-node node-small one"/><span className="insight-node node-small two"/><span className="insight-node node-small three"/></div><button className="rail-action" onClick={()=>setActive(active === "Discover" ? "For you" : "Find teammates")}>{active === "Discover" ? "See your AI matches" : "Explore team candidates"}<ArrowRight size={14}/></button></div>
@@ -179,13 +196,13 @@ function App() {
 
     <button className="ai-fab" onClick={()=>setChatOpen(true)}><Bot size={19}/><span>Ask Campus AI</span><span className="fab-spark">✦</span></button>
 
-    {notice && <div className="toast"><Check size={16}/>{notice}<button onClick={()=>setNotice("")}><X size={14}/></button></div>}
+    {notice && <div className="toast" role="status"><Check size={16}/>{notice}<button aria-label="Dismiss" onClick={()=>setNotice("")}><X size={14}/></button></div>}
 
     {modal && <div className="modal-backdrop" onClick={()=>setModal(null)}><div className="modal" onClick={e=>e.stopPropagation()}>
-      <button className="modal-close" onClick={()=>setModal(null)}><X size={19}/></button>
+      <button className="modal-close" aria-label="Close" onClick={()=>setModal(null)}><X size={19}/></button>
       {modal==="auth" ? <AuthModal onSignedIn={signedIn} onNotice={setNotice}/>
         : modal==="profile" ? <ProfileForm profile={profile} token={authToken} onDone={profileChanged} onError={profileFailed}/>
-        : <><div className="profile-modal-head"><Avatar person={modal} size="xl"/><div><h2>{modal.name}</h2><p className="muted">{modal.course} · {modal.year}</p></div></div><p>{modal.bio}</p><h4>Skills</h4><div className="tags">{(modal.skills||[]).map(s=><span className="tag" key={s}>{s}</span>)}</div><h4>Interests</h4><div className="tags">{(modal.interests||[]).map(s=><span className="tag" key={s}>{s}</span>)}</div><div className="looking-box"><b>Looking for</b><p>{modal.looking_for||"Open to meeting new people and collaborating."}</p></div><button className="primary-button full-width" onClick={()=>{setModal(null);setNotice("Connection requests are coming in the next version.")}}> <MessageCircle size={16}/> Interested in connecting</button></>}
+        : <><div className="profile-modal-head"><Avatar person={modal} size="xl"/><div><h2>{modal.name}</h2><p className="muted">{[modal.course,modal.year].filter(Boolean).join(" · ")}</p></div></div><p>{modal.bio}</p><h4>Skills</h4><div className="tags">{(modal.skills||[]).map(s=><span className="tag" key={s}>{s}</span>)}</div>{modal.interests?.length > 0 && <><h4>Interests</h4><div className="tags">{modal.interests.map(s=><span className="tag" key={s}>{s}</span>)}</div></>}<div className="looking-box"><b>Looking for</b><p>{modal.looking_for||"Open to meeting new people and collaborating."}</p></div><button className="primary-button full-width" onClick={()=>{setModal(null);setNotice("Connection requests are coming in the next version.")}}> <MessageCircle size={16}/> Interested in connecting</button></>}
     </div></div>}
 
     <ChatPanel key={authToken} open={chatOpen} onClose={()=>setChatOpen(false)} token={authToken} onAuthError={expireSession}/>

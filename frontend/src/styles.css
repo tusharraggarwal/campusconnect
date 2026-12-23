@@ -41,3 +41,15 @@ body{background:#080914;color:#f3f1ff}
 @media(max-width:1050px){.dashboard-grid{grid-template-columns:minmax(0,1fr) 245px;gap:14px}.command-header{padding-left:5%;padding-right:5%}.dashboard-grid .student-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.command-header{grid-template-columns:1fr;padding:30px 6% 24px;gap:18px}.command-heading h1{font-size:36px}.intelligence-panel{justify-self:stretch;width:100%;max-width:none}.intelligence-orb{height:115px}.overview-metrics{padding:13px 5%;gap:7px}.metric-card{padding:10px 8px;gap:7px}.metric-icon{width:28px;height:28px}.metric-card b{font-size:16px}.metric-card span{font-size:8px}.metric-card small{display:none}.dashboard-grid{grid-template-columns:1fr;padding:26px 5% 32px}.dashboard-rail{grid-template-columns:1fr 1fr}.focus-card{grid-column:1/-1}.dashboard-grid .student-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-section-title h2{font-size:21px}.command-actions{flex-wrap:wrap}}
 @media(max-width:480px){.overview-metrics{grid-template-columns:1fr}.metric-card{padding:10px 12px}.metric-card small{display:block}.dashboard-grid .student-grid{grid-template-columns:1fr}.dashboard-rail{grid-template-columns:1fr}.focus-card{grid-column:auto}.dashboard-section-title{align-items:flex-start}.result-count{font-size:7px}.command-heading h1{font-size:32px}.command-actions .outline-button{font-size:9px}}
+
+.avatar-fallback{display:inline-grid;place-items:center;background:#e8eaff;color:#5147bd;font-weight:700;font-size:13px}
+.mobile-tabs{display:none}
+@media(max-width:760px){
+.mobile-tabs{display:flex;gap:6px;padding:8px 12px;position:sticky;top:62px;z-index:4;background:#0c0e20;border-bottom:1px solid rgba(150,139,255,.13)}
+.mobile-tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:8px;background:transparent;color:#9794b7;font-size:11px;padding:9px 4px;white-space:nowrap}
+.mobile-tabs button.selected{background:rgba(117,79,213,.22);color:#e9e3ff;font-weight:700}
+#people{scroll-margin-top:125px}
+.top-actions{gap:9px}
+.top-actions .outline-button{white-space:nowrap}
+.api-status{display:none}
+}

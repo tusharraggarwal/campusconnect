@@ -1,10 +1,17 @@
+import { useState } from "react";
 import { ArrowUpRight, Heart, Sparkles } from "lucide-react";
 
 export function Avatar({person, size="md"}) {
-  return <img className={`avatar ${size}`} src={person.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(person.name)}&background=e8eaff&color=5147bd`} alt={person.name} />;
+  const src = person.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(person.name)}&background=e8eaff&color=5147bd`;
+  const [failedSrc, setFailedSrc] = useState("");
+  if (failedSrc === src) {
+    const initials = person.name.split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+    return <span className={`avatar ${size} avatar-fallback`} role="img" aria-label={person.name}>{initials}</span>;
+  }
+  return <img className={`avatar ${size}`} src={src} alt={person.name} onError={() => setFailedSrc(src)} />;
 }
 
-export default function StudentCard({person, score, reason, onConnect, mode}) {
+export default function StudentCard({person, score, reason, onConnect, mode, onSave}) {
   const isAI = mode === "For you";
   const isTeam = mode === "Find teammates";
   return <article className={`student-card enhanced-card ${isAI ? "ai-card" : isTeam ? "team-card" : "discover-card"}`}>
@@ -12,11 +19,11 @@ export default function StudentCard({person, score, reason, onConnect, mode}) {
       <div className="avatar-wrap"><Avatar person={person}/><span className="online-indicator"/></div>
       <div className="card-badges">
         {(isAI || isTeam) && <span className="match-badge"><Sparkles size={12}/>{score !== undefined ? `${score}% match` : "AI insight"}</span>}
-        <button className="icon-button save-profile" aria-label="Save profile"><Heart size={17}/></button>
+        <button className="icon-button save-profile" aria-label="Save profile" onClick={onSave}><Heart size={17}/></button>
       </div>
     </div>
     <div className="person-name">{person.name}</div>
-    <div className="muted small">{person.course} <span className="meta-dot">·</span> {person.year}</div>
+    <div className="muted small">{[person.course, person.year].filter(Boolean).join(" · ")}</div>
     <p className="bio">{person.bio}</p>
     <div className="card-label">CORE SKILLS</div>
     <div className="tags">{(person.skills || []).slice(0,4).map(s=><span className="tag" key={s}>{s}</span>)}</div>
