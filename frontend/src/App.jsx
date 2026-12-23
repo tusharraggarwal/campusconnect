@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bot, Check, Compass, LogOut, Plus, Search, Sparkles, UserPen, Users, X } from "lucide-react";
+import { Bot, Check, Compass, LogOut, Moon, Plus, Search, Sparkles, Sun, UserPen, Users, X } from "lucide-react";
 import { request } from "./api";
 import { demoFallback } from "./demoData";
 import StudentCard, { Avatar } from "./components/StudentCard";
@@ -10,6 +10,7 @@ import ProfileForm from "./components/ProfileForm";
 import ChatPanel from "./components/ChatPanel";
 
 const TOKEN_KEY = "campusconnect_token";
+const THEME_KEY = "campusconnect_theme";
 // status: loading | ready | signed-out | offline
 const NO_DATA = { status: "loading", students: [], profile: null, recommendations: [], teammates: [] };
 
@@ -38,6 +39,7 @@ function App() {
   const [active,setActive] = useState("Discover");
   const [search,setSearch] = useState("");
   const [skill,setSkill] = useState("");
+  const [theme,setTheme] = useState(()=>document.documentElement.dataset.theme === "light" ? "light" : "dark");
   const [modal,setModal] = useState(null);
   const [chatOpen,setChatOpen] = useState(false);
   const [notice,setNotice] = useState("");
@@ -54,6 +56,12 @@ function App() {
     window.addEventListener("keydown", onKey);
     return ()=>window.removeEventListener("keydown", onKey);
   },[]);
+
+  useEffect(()=>{
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#fbf8f3" : "#150b1c");
+    localStorage.setItem(THEME_KEY, theme);
+  },[theme]);
 
   const clearSession = useCallback(()=>{
     localStorage.removeItem(TOKEN_KEY); setAuthToken(""); setCurrentUser(null); setData(NO_DATA); setSkill("");
@@ -121,7 +129,7 @@ function App() {
   }
 
   const asCards = matches => matches.map(x=>({...x.student,matchScore:x.score,matchReason:x.reason}));
-  const displayList = active==="For you" ? asCards(recommendations) : active==="Find teammates" ? asCards(teammates) : filtered;
+  const displayList = active==="Your matches" ? asCards(recommendations) : active==="Find teammates" ? asCards(teammates) : filtered;
   const banner = status === "offline" ? "You're viewing demo profiles. The server is unreachable or still waking up."
     : status === "signed-out" ? "You're viewing demo profiles. Log in with your IILM email to see students on campus." : "";
   const emptyText = status === "loading" ? "Loading profiles... the server can take a minute to wake up."
@@ -129,12 +137,12 @@ function App() {
     : !profile ? "Log in and create your profile to get personal matches."
     : "No matches yet. Check back as more students join.";
   const pageCopy = {
-    "Discover": { title: "Explore students", detail: "A growing community of people, skills and ideas." },
-    "For you": { title: "Recommended for you", detail: "People whose interests and direction overlap with yours." },
+    "Discover": { title: "Meet your campus", detail: "A growing community of people, skills and ideas." },
+    "Your matches": { title: "Your matches", detail: "People whose interests and direction overlap with yours." },
     "Find teammates": { title: "Potential teammates", detail: "People who could bring a missing skill to your project." }
   }[active];
 
-  const tabs = [["Discover",Compass],["For you",Sparkles],["Find teammates",Users]];
+  const tabs = [["Discover",Compass],["Your matches",Sparkles],["Find teammates",Users]];
   function showTab(label) {
     setActive(label);
     const section = document.getElementById("people");
@@ -150,6 +158,7 @@ function App() {
       <a className="brand" href="#" aria-label="campusconnect home"><span className="brand-mark"><Users size={18}/></span><span className="brand-name">campus<em>connect</em></span></a>
       <nav className="nav-pills" aria-label="Sections">{tabButtons}</nav>
       <div className="top-actions">
+        <button className="icon-button" aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Dark mode" : "Light mode"} onClick={()=>setTheme(theme === "light" ? "dark" : "light")}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button>
         {currentUser
           ? <><button className="ghost-button" onClick={openProfile}><UserPen size={17}/><span>{profile ? "Edit profile" : "Create profile"}</span></button>
               <span className="user-chip" title={currentUser.full_name}>{currentUser.full_name[0].toUpperCase()}</span>
@@ -162,16 +171,16 @@ function App() {
       <section className="hero">
         <div className="hero-copy">
           <span className="pill"><Sparkles size={14}/> {currentUser ? `Welcome back, ${currentUser.full_name.split(" ")[0]}` : "Built for IILM students"}</span>
-          <h1>Find the people<br/><span>you'll build with.</span></h1>
-          <p>Discover teammates and collaborators through shared interests and complementary skills.</p>
+          <h1>Find your people.<br/><span>Make something.</span></h1>
+          <p>Teammates, study partners and friends from across campus.</p>
           <div className="hero-actions">
-            <button className="primary-button" onClick={explore}><Compass size={18}/> Explore students</button>
+            <button className="primary-button" onClick={explore}><Compass size={18}/> See who's here</button>
             <button className="outline-button" onClick={openProfile}><Plus size={17}/> {profile ? "Edit your profile" : "Build your profile"}</button>
           </div>
           <dl className="hero-stats">
-            <div><dt>Profiles</dt><dd>{community.length}</dd></div>
+            <div><dt>Students</dt><dd>{community.length}</dd></div>
             <div><dt>Your matches</dt><dd>{recommendations.length}</dd></div>
-            <div><dt>Team options</dt><dd>{teammates.length}</dd></div>
+            <div><dt>Possible teammates</dt><dd>{teammates.length}</dd></div>
           </dl>
         </div>
         <figure className="hero-visual">

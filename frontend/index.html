@@ -3,13 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#07071a" />
+    <meta name="theme-color" content="#150b1c" />
     <meta name="description" content="Find your people. Build something meaningful. CampusConnect AI helps students discover collaborators." />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" />
     <title>CampusConnect AI — Find your people</title>
   </head>
   <body>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try { if (localStorage.getItem("campusconnect_theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
