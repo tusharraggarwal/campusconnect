@@ -96,3 +96,11 @@ def test_assistant_model_limit_and_errors(client, signup, monkeypatch):
     for _ in range(8):
         assert ask("hi").status_code == 200
     assert ask("hi").status_code == 429
+
+
+def test_space_avatar_is_saved(client, signup):
+    headers = signup()
+    created = client.post("/api/students", json={**PROFILE, "avatar": "space:rocket"}, headers=headers)
+    assert created.json()["avatar"] == "space:rocket"
+    bad = client.put("/api/students/me", json={**PROFILE, "avatar": "space:nope"}, headers=headers)
+    assert bad.status_code == 422

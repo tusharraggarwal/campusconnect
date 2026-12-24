@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { request } from "../api";
 import ChipPicker, { addItems } from "./ChipPicker";
 import { missingField } from "../profileRules";
+import SpaceAvatar, { SPACE_AVATARS } from "./SpaceAvatar";
 
 const STEPS = ["About you", "Skills", "Goals"];
 const SUGGESTIONS = {
@@ -12,7 +13,7 @@ const SUGGESTIONS = {
 };
 const LOOKING_FOR = ["A teammate", "A study group", "A mentor", "Project ideas"];
 const LISTS = Object.keys(SUGGESTIONS);
-const EMPTY = { name: "", course: "", year: "", bio: "", skills: [], interests: [], goals: [], looking_for: "" };
+const EMPTY = { name: "", course: "", year: "", bio: "", skills: [], interests: [], goals: [], looking_for: "", avatar: "" };
 
 const toForm = profile => profile
   ? Object.fromEntries(Object.entries(EMPTY).map(([key, fallback]) => [key, profile[key] || fallback]))
@@ -82,6 +83,16 @@ export default function ProfileForm({ profile, setup = false, token, onDone, onE
           <label>Course<input required minLength="2" maxLength="120" {...field("course")} placeholder="B.Tech CSE"/></label>
           <label>Year<select required {...field("year")}><option value="" disabled>Choose your year</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select></label>
         </div>
+        <fieldset className="picker">
+          <legend>Your space avatar (optional)</legend>
+          <div className="avatar-options">
+            <button type="button" title="Initials" aria-pressed={!form.avatar} className={form.avatar ? "" : "selected"} onClick={() => setForm({ ...form, avatar: "" })}><span>AB</span></button>
+            {Object.entries(SPACE_AVATARS).map(([id, art]) => {
+              const value = `space:${id}`, chosen = form.avatar === value;
+              return <button type="button" key={id} title={art[0]} aria-pressed={chosen} className={chosen ? "selected" : ""} onClick={() => setForm({ ...form, avatar: value })}><SpaceAvatar art={art} className="avatar"/></button>;
+            })}
+          </div>
+        </fieldset>
         <label>About you (optional)<textarea maxLength="1000" {...field("bio")} placeholder="What are you curious about?"/></label>
       </>}
       {step === 1 && <>
