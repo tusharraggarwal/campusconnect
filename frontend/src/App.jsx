@@ -246,7 +246,7 @@ function App() {
       {inApp && <nav className="nav-pills" aria-label="Sections">{tabButtons}</nav>}
       <div className="top-actions">
         {signedInNow
-          ? <>{inApp && profile && <button className={`me-button ${page==="My profile"?"selected":""}`} aria-label="My profile" title="My profile" aria-current={page==="My profile"?"page":undefined} onClick={()=>go("My profile")}><Avatar person={profile}/><span>My profile</span></button>}
+          ? <>{inApp && profile && <button className={`me-button ${page==="My profile"?"selected":""}`} aria-label="My profile" title="My profile" aria-current={page==="My profile"?"page":undefined} onClick={()=>go("My profile")}><Avatar person={profile}/><span>Profile</span></button>}
             <button className="ghost-button settings-button" aria-label="Settings" title="Settings" onClick={()=>setModal("settings")}><Settings size={18}/><span>Settings</span></button></>
           : <>
               <button className="icon-button" aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Dark mode" : "Light mode"} onClick={toggleTheme}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button>
