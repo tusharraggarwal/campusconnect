@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Search, Sparkles } from "lucide-react";
+import SpaceAvatar, { spaceAvatar } from "./SpaceAvatar";
 
 // Each student keeps one of five colours, so people are easy to tell apart.
 export const toneOf = person => `tone-${Math.abs(person.id || 0) % 5}`;
@@ -8,6 +9,8 @@ export function Avatar({ person, size = "md" }) {
   // Without a photo, initials are drawn here rather than fetched from another site.
   const src = person.avatar && !person.avatar.startsWith("https://ui-avatars.com/") ? person.avatar : "";
   const [failedSrc, setFailedSrc] = useState("");
+  const art = spaceAvatar(src);
+  if (art) return <SpaceAvatar art={art} label={person.name} className={`avatar ${size}`}/>;
   if (!src || failedSrc === src) {
     const initials = person.name.split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
     return <span className={`avatar ${size} avatar-fallback`} role="img" aria-label={person.name}>{initials}</span>;
