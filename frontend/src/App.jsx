@@ -220,7 +220,7 @@ function App() {
   const tabButtons = tabs.map(([label,Icon])=><button key={label} className={active===label?"selected":""} aria-current={active===label?"page":undefined} onClick={()=>showTab(label)}><Icon size={18}/><span>{label}</span>{label==="Requests" && connections.incoming.length>0 && <b className="badge" aria-label={`${connections.incoming.length} waiting`}>{connections.incoming.length}</b>}</button>);
 
   return <div className="app-shell">
-    <div className="backdrop-glow" aria-hidden="true"><i/><i/><div className="floor"/></div>
+    <div className="backdrop-glow" aria-hidden="true"><i/><i/><div className="floor"/><b className="planet"/><b className="sparkle one"/><b className="sparkle two"/><b className="sparkle three"/><b className="meteor"/><b className="meteor late"/></div>
 
     <header className="topbar">
       <a className="brand" href="#" aria-label="campusconnect home"><span className="brand-mark"><Users size={18}/></span><span className="brand-name">campus<em>connect</em></span></a>
