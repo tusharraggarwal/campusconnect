@@ -86,3 +86,17 @@ def test_blank_name_and_other_domains_rejected(client):
     assert client.post("/api/auth/register", json=body(name="   ")).status_code == 422
     other = {**body(), "email": "a@example.com"}
     assert client.post("/api/auth/register", json=other).status_code == 400
+
+
+def test_login_lasts_seven_days_unless_configured(monkeypatch):
+    import jwt
+    from app.auth import create_access_token
+
+    def lifetime():
+        payload = jwt.decode(create_access_token(1), options={"verify_signature": False})
+        return payload["exp"] - payload["iat"]
+
+    monkeypatch.delenv("ACCESS_TOKEN_MINUTES", raising=False)
+    assert lifetime() == 7 * 24 * 60 * 60
+    monkeypatch.setenv("ACCESS_TOKEN_MINUTES", "60")
+    assert lifetime() == 60 * 60

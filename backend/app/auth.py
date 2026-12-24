@@ -40,10 +40,15 @@ def get_jwt_secret() -> str:
     return secret
 
 
+def token_lifetime() -> timedelta:
+    """How long a login lasts. Seven days unless ACCESS_TOKEN_MINUTES says otherwise."""
+    return timedelta(minutes=int(os.getenv("ACCESS_TOKEN_MINUTES") or 7 * 24 * 60))
+
+
 def create_access_token(user_id: int, version: int = 0) -> str:
     secret = get_jwt_secret()
     now = datetime.now(timezone.utc)
-    payload = {"sub": str(user_id), "ver": version, "iat": now, "exp": now + timedelta(minutes=60)}
+    payload = {"sub": str(user_id), "ver": version, "iat": now, "exp": now + token_lifetime()}
     return jwt.encode(payload, secret, algorithm="HS256")
 
 
