@@ -1,3 +1,5 @@
+from app.models import Connection, User
+from conftest import COMPLETE
 from datetime import datetime, timedelta
 
 from app.database import SessionLocal
@@ -100,3 +102,25 @@ def test_login_lasts_seven_days_unless_configured(monkeypatch):
     assert lifetime() == 7 * 24 * 60 * 60
     monkeypatch.setenv("ACCESS_TOKEN_MINUTES", "60")
     assert lifetime() == 60 * 60
+
+
+def test_delete_account_removes_everything(client, signup):
+    asha, ravi = signup("asha@iilm.edu"), signup("ravi@iilm.edu")
+    client.post("/api/students", json={**COMPLETE, "name": "Asha"}, headers=asha)
+    ravi_id = client.post("/api/students", json={**COMPLETE, "name": "Ravi"}, headers=ravi).json()["id"]
+    client.post(f"/api/connections/{ravi_id}", headers=asha)
+
+    def delete(password):
+        return client.request("DELETE", "/api/auth/me", json={"password": password}, headers=asha)
+
+    assert client.request("DELETE", "/api/auth/me", json={"password": "x"}).status_code == 401
+    assert delete("wrong-password-1").status_code == 400
+    assert delete("long-password-1").status_code == 204
+
+    assert client.get("/api/auth/me", headers=asha).status_code == 401
+    assert [s["name"] for s in client.get("/api/students", headers=ravi).json()] == ["Ravi"]
+    assert client.get("/api/connections", headers=ravi).json() == {"incoming": [], "outgoing": [], "accepted": []}
+    with SessionLocal() as db:
+        assert [u.email for u in db.query(User)] == ["ravi@iilm.edu"]
+        assert db.query(Connection).count() == 0
+    signup("asha@iilm.edu")  # The address can be used again.

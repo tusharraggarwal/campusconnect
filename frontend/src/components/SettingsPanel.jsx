@@ -6,14 +6,16 @@ import { Avatar, toneOf } from "./StudentCard";
 // profile is null until the required setup is finished.
 export default function SettingsPanel({ user, profile, token, theme, onTheme, onEdit, onLogout, onDeleted, onError }) {
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [password, setPassword] = useState("");
   const light = theme === "light";
 
-  async function remove() {
-    if (!window.confirm("Delete your student profile? This cannot be undone.")) return;
+  async function remove(e) {
+    e.preventDefault();
     setBusy(true);
     try {
-      await request("/students/me", { method: "DELETE", token });
-      onDeleted("Your profile has been deleted.");
+      await request("/auth/me", { method: "DELETE", token, body: { password } });
+      onDeleted("Your account has been deleted.");
     } catch (err) {
       onError(err);
       setBusy(false);
@@ -35,7 +37,15 @@ export default function SettingsPanel({ user, profile, token, theme, onTheme, on
       {profile && row(UserPen, "Edit profile", "Name, course, skills and what you're looking for", onEdit)}
       {row(light ? Moon : Sun, light ? "Dark mode" : "Light mode", "Change how the app looks", onTheme)}
       {row(LogOut, "Log out", "Sign out on this device", onLogout)}
-      {profile && row(Trash2, "Delete profile", "Removes your profile and connections. Your login stays.", remove, "danger")}
+      {row(Trash2, "Delete account", "Permanently removes your account and all your data", () => setConfirming(!confirming), "danger")}
+      {confirming && <form className="profile-form delete-confirm" onSubmit={remove}>
+        <p>This cannot be undone. Your profile and connections will be gone.</p>
+        <label>Enter your password to confirm<input required autoFocus type="password" autoComplete="current-password" maxLength="128" value={password} onChange={e => setPassword(e.target.value)}/></label>
+        <div className="form-nav">
+          <button type="button" className="outline-button" onClick={() => { setConfirming(false); setPassword(""); }} disabled={busy}>Cancel</button>
+          <button type="submit" className="primary-button" disabled={busy}>Delete my account</button>
+        </div>
+      </form>}
     </div>
   </>;
 }

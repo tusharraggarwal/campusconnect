@@ -9,6 +9,7 @@ import AuthModal from "./components/AuthModal";
 import ProfileForm from "./components/ProfileForm";
 import ChatPanel from "./components/ChatPanel";
 import MyProfile from "./components/MyProfile";
+import PrivacyNotice from "./components/PrivacyNotice";
 import RobotIcon from "./components/RobotIcon";
 import SettingsPanel from "./components/SettingsPanel";
 import ConnectActions from "./components/ConnectActions";
@@ -165,6 +166,7 @@ function App() {
     setModal("profile");
   }
   const toggleTheme = () => setTheme(theme === "light" ? "dark" : "light");
+  function accountDeleted(message) { clearSession(); setModal(null); setNotice(message); }
   function logout() { clearSession(); setModal(null); setNotice("You have been logged out."); }
   function signedIn({access_token,user}) {
     localStorage.setItem(TOKEN_KEY,access_token);
@@ -320,7 +322,7 @@ function App() {
           </div>}
       </section>}
 
-      <footer><span>campusconnect · Made for curious minds and big ideas.</span><span>© 2026 CampusConnect AI</span></footer>
+      <footer><span>campusconnect · Made for curious minds and big ideas.</span><span><button type="button" className="text-button" onClick={()=>setModal("privacy")}>Privacy</button> · © 2026 CampusConnect AI</span></footer>
     </main>
 
     {inApp && <nav className="tab-bar" aria-label="Sections">{tabButtons}</nav>}
@@ -330,7 +332,8 @@ function App() {
     {modal && <div className="modal-backdrop" onClick={()=>setModal(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
       <button className="modal-close" aria-label="Close" onClick={()=>setModal(null)}><X size={19}/></button>
       {modal==="auth" || modal==="join" ? <AuthModal startWith={modal==="join" ? "register" : "login"} onSignedIn={signedIn} onNotice={setNotice}/>
-        : modal==="settings" ? <SettingsPanel user={currentUser} profile={inApp ? profile : null} token={authToken} theme={theme} onTheme={toggleTheme} onEdit={openProfile} onLogout={logout} onDeleted={profileChanged} onError={profileFailed}/>
+        : modal==="settings" ? <SettingsPanel user={currentUser} profile={inApp ? profile : null} token={authToken} theme={theme} onTheme={toggleTheme} onEdit={openProfile} onLogout={logout} onDeleted={accountDeleted} onError={profileFailed}/>
+        : modal==="privacy" ? <><h2>Privacy</h2><PrivacyNotice/></>
         : modal==="profile" ? <ProfileForm profile={profile} token={authToken} onDone={profileChanged} onError={profileFailed}/>
         : <ProfileView person={modal}>
             {connectArea(modal)}
