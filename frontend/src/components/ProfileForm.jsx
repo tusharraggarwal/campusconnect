@@ -33,11 +33,11 @@ export default function ProfileForm({ profile, token, onDone, onError }) {
     setBusy(true);
     try {
       await action();
+      // Stay busy after success, so the form cannot be sent twice.
       onDone(message);
     } catch (err) {
-      onError(err);
-    } finally {
       setBusy(false);
+      onError(err);
     }
   }
 
