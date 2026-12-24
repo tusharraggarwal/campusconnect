@@ -346,7 +346,7 @@ button:not(:disabled,.network-node):active{scale:.97}
 .meteor.late{left:8%;top:38%;width:110px;animation-duration:13s;animation-delay:5s}
 /* visible only for a moment in each cycle */
 @keyframes meteor{0%{opacity:0;transform:rotate(28deg) translateX(0)}3%{opacity:.9}12%,100%{opacity:0;transform:rotate(28deg) translateX(520px)}}
-@media(max-width:700px){.planet{width:64px;height:64px;right:-26px;top:13%}}
+@media(max-width:700px){.planet{width:48px;height:48px;right:-18px;top:88px}}
 
 /* ---------- content first ---------- */
 .ask-ai span{display:none}
@@ -354,7 +354,6 @@ button:not(:disabled,.network-node):active{scale:.97}
 @media(min-width:981px){.network{height:400px}}
 @media(max-width:760px){
   .hero{padding:22px 0 24px}
-  .hero-visual{display:none}
   .hero-actions{margin-top:20px}
 }
 /* five actions have to fit beside the brand on narrow screens */
