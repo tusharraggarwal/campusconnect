@@ -68,7 +68,7 @@ function App() {
 
   useEffect(()=>{
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#fbf8f3" : "#050506");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#fbf8f3" : "#121212");
     localStorage.setItem(THEME_KEY, theme);
   },[theme]);
 
@@ -226,6 +226,7 @@ function App() {
       <a className="brand" href="#" aria-label="campusconnect home"><span className="brand-mark"><Users size={18}/></span><span className="brand-name">campus<em>connect</em></span></a>
       <nav className="nav-pills" aria-label="Sections">{tabButtons}</nav>
       <div className="top-actions">
+        <button className="icon-button ask-ai" aria-label="Ask Campus AI" title="Ask Campus AI" onClick={()=>setChatOpen(true)}><Bot size={18}/><span>Ask AI</span></button>
         <button className="icon-button" aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Dark mode" : "Light mode"} onClick={()=>setTheme(theme === "light" ? "dark" : "light")}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button>
         {currentUser
           ? <><button className="ghost-button" onClick={openProfile}><UserPen size={17}/><span>{profile ? "Edit profile" : "Create profile"}</span></button>
@@ -239,17 +240,17 @@ function App() {
       <section className="hero">
         <div className="hero-copy">
           <span className="pill"><Sparkles size={14}/> {currentUser ? `Welcome back, ${currentUser.full_name.split(" ")[0]}` : "Built for IILM students"}</span>
-          <h1>Find your people.<br/><span>Make something.</span></h1>
+          <h1>Find your people.<br/>Make <span>something.</span></h1>
           <p>Teammates, study partners and friends from across campus.</p>
           <div className="hero-actions">
             <button className="primary-button" onClick={explore}><Compass size={18}/> See who's here</button>
             <button className="outline-button" onClick={openProfile}><Plus size={17}/> {profile ? "Edit your profile" : "Build your profile"}</button>
           </div>
-          <dl className="hero-stats">
+          {community.length >= 50 && <dl className="hero-stats">
             <div><dt>Students</dt><dd>{community.length}</dd></div>
             <div><dt>Your matches</dt><dd>{recommendations.length}</dd></div>
             <div><dt>Possible teammates</dt><dd>{teammates.length}</dd></div>
-          </dl>
+          </dl>}
         </div>
         <figure className="hero-visual">
           {community.length > 0
@@ -262,7 +263,7 @@ function App() {
       <section className="people" id="people">
         <div className="section-head">
           <div><h2>{pageCopy.title}</h2><p>{pageCopy.detail}</p></div>
-          {active !== "Requests" && <span className="result-count">{displayList.length} {displayList.length === 1 ? "result" : "results"}</span>}
+          {active === "Discover" && (search || skill) && <span className="result-count">{displayList.length} {displayList.length === 1 ? "result" : "results"}</span>}
         </div>
         {active === "Discover" && <div className="filters">
           <label className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search people, skills, interests..." aria-label="Search students"/></label>
@@ -284,7 +285,6 @@ function App() {
     </main>
 
     <nav className="tab-bar" aria-label="Sections">{tabButtons}</nav>
-    {!chatOpen && <button className="ai-fab" onClick={()=>setChatOpen(true)}><Bot size={22}/><span>Ask Campus AI</span></button>}
 
     {notice && <div className="toast" role="status"><Check size={16}/>{notice}<button aria-label="Dismiss" onClick={()=>setNotice("")}><X size={14}/></button></div>}
 
