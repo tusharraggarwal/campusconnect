@@ -242,7 +242,7 @@ function App() {
     <div className="backdrop-glow" aria-hidden="true"><i/><i/><div className="floor"/><b className="planet"/><b className="sparkle one"/><b className="sparkle two"/><b className="sparkle three"/><b className="meteor"/><b className="meteor late"/></div>
 
     <header className="topbar">
-      <a className="brand" href="#/home" aria-label="campusconnect home"><span className="brand-mark"><Users size={18}/></span><span className="brand-name">campus<em>connect</em></span></a>
+      <a className="brand" href="#/home" aria-label="campusconnect home"><img className="brand-mark" src="/logo.svg" alt=""/><span className="brand-name">campus<em>connect</em></span></a>
       {inApp && <nav className="nav-pills" aria-label="Sections">{tabButtons}</nav>}
       <div className="top-actions">
         {signedInNow
@@ -257,7 +257,7 @@ function App() {
 
     <main>
       {loading ? <div className="splash" role="status">
-          <span className="brand-mark"><Users size={22}/></span>
+          <img className="brand-mark" src="/logo.svg" alt=""/>
           <p>{status === "offline" ? "The server is waking up. This can take a minute..." : "Loading your campus..."}</p>
           {status === "offline" && <button className="outline-button" onClick={()=>setVersion(v=>v+1)}>Try again</button>}
         </div>
