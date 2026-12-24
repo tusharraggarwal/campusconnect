@@ -27,6 +27,14 @@ class RateLimiter:
                 raise HTTPException(status_code=429, detail=detail, headers={"Retry-After": str(retry)})
             hits.append(now)
 
+    def allow(self, key: str, limit: int, window: int) -> bool:
+        """Like hit(), for things to skip quietly instead of refusing the request."""
+        try:
+            self.hit(key, limit, window, "")
+        except HTTPException:
+            return False
+        return True
+
     def reset(self, key: str) -> None:
         with self._lock:
             self._hits.pop(key, None)

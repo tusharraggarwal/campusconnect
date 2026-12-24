@@ -13,7 +13,7 @@ An AI-powered campus networking platform that helps students discover project pa
 
 - **Student profiles:** create, edit or delete a profile with course, year, bio, skills, interests, goals and what you're looking for
 - **Discover and search:** browse the campus community and filter by skills and interests
-- **Connection requests:** send, accept, decline or cancel; email addresses are shared only after a request is accepted
+- **Connection requests:** send, accept, decline or cancel; email addresses are shared only after a request is accepted. The recipient gets an email about each new request (at most one a day from the same person)
 - **Report and block:** blocked students are hidden from each other; reports are saved and can be emailed to a moderator
 - **Recommendations ("For you"):** TF-IDF and cosine-similarity matching against your own profile
 - **Team builder:** find teammates who bring a missing skill or a fresh perspective

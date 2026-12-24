@@ -2,12 +2,15 @@
 
 A declined request still looks "sent" to the person who asked, so declining is private.
 """
-from fastapi import APIRouter, Depends, HTTPException, Response
+import logging
+import os
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .auth import get_current_user
+from .auth import get_current_user, send_email
 from .database import get_db
 from .models import Connection, Student, User
 from .rate_limit import limiter
@@ -15,6 +18,40 @@ from .schemas import StudentOut
 from .visibility import hidden_user_ids
 
 router = APIRouter(prefix="/api/connections", tags=["connections"])
+logger = logging.getLogger(__name__)
+APP_URL = "https://campusconnect-three-rho.vercel.app"
+
+
+def email_about_request(recipient: str, subject: str, text: str) -> None:
+    try:
+        send_email(recipient, subject, text)
+    except Exception:
+        logger.exception("Could not email a connection request; it still shows in the app")
+
+
+def notify_of_request(tasks: BackgroundTasks, db: Session, sender: Student, target: Student) -> None:
+    """Tell someone about a new request, without sharing either email address."""
+    recipient = db.get(User, target.owner_id)
+    if not recipient or recipient.is_suspended:
+        return
+    # Cancelling and asking again must not fill an inbox, and the daily email
+    # allowance is shared with sign-up codes.
+    if not limiter.allow(f"notify:{sender.owner_id}:{target.owner_id}", limit=1, window=86400):
+        return
+    if not limiter.allow(f"notify-to:{target.owner_id}", limit=5, window=86400):
+        return
+    name = " ".join(sender.name.split())
+    course = " ".join(f"{sender.course or ''} {sender.year or ''}".split())
+    link = os.getenv("APP_URL", APP_URL).rstrip("/")
+    tasks.add_task(
+        email_about_request,
+        recipient.email,
+        f"{name} wants to connect on CampusConnect",
+        f"Hi {' '.join(target.name.split())},\n\n"
+        f"{name}{f' ({course})' if course else ''} sent you a connection request.\n\n"
+        f"Log in and open Requests to accept or decline:\n{link}/#/requests\n\n"
+        "Your email address is shared only if you accept.\n",
+    )
 
 
 def involving(db: Session, user_id: int):
@@ -73,14 +110,22 @@ def list_connections(db: Session = Depends(get_db), user: User = Depends(get_cur
 
 
 @router.post("/{student_id}", status_code=204)
-def send_request(student_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    if not db.query(Student).filter(Student.owner_id == user.id).first():
+def send_request(
+    student_id: int,
+    tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    sender = db.query(Student).filter(Student.owner_id == user.id).first()
+    if not sender:
         raise HTTPException(status_code=400, detail="Create your profile first, so they can see who you are.")
     target = find_target(db, user, student_id)
     limiter.hit(f"connect:{user.id}", limit=30, window=86400,
                 detail="You've sent a lot of requests today. Please try again tomorrow.")
     connection = find_connection(db, user.id, target.owner_id)
+    is_new = False
     if not connection:
+        is_new = True
         low, high = sorted((user.id, target.owner_id))
         db.add(Connection(low_user_id=low, high_user_id=high, requester_id=user.id))
     elif connection.requester_id == user.id:
@@ -91,11 +136,14 @@ def send_request(student_id: int, db: Session = Depends(get_db), user: User = De
         connection.status = "accepted"
     elif connection.status == "withdrawn":
         connection.requester_id, connection.status = user.id, "pending"
+        is_new = True
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="They just sent you a request. Check your requests.")
+    if is_new:
+        notify_of_request(tasks, db, sender, target)
     return Response(status_code=204)
 
 
