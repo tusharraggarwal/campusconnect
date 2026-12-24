@@ -519,6 +519,7 @@ button:not(:disabled,.network-node):active{scale:.97}
 .privacy{display:grid;gap:4px}
 .modal .privacy h4{margin:14px 0 4px}
 .privacy p{font-size:13px;line-height:1.6;color:var(--muted)}
+.privacy a{color:var(--link);overflow-wrap:anywhere}
 .privacy-details{margin-top:14px;font-size:13px}
 .privacy-details summary{cursor:pointer;color:var(--link)}
 footer .text-button{padding:0}
