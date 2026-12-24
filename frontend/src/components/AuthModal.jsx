@@ -2,8 +2,8 @@ import { useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { request } from "../api";
 
-export default function AuthModal({ onSignedIn, onNotice }) {
-  const [mode, setMode] = useState("login");
+export default function AuthModal({ startWith = "login", onSignedIn, onNotice }) {
+  const [mode, setMode] = useState(startWith);
   const [step, setStep] = useState("credentials");
   const [form, setForm] = useState({ full_name: "", email: "", password: "" });
   const [code, setCode] = useState("");
