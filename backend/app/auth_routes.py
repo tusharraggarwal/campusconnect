@@ -4,7 +4,7 @@ import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from sqlalchemy import update
+from sqlalchemy import or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,10 +13,10 @@ from .auth import (
     send_reset_email, send_verification_email, verify_password,
 )
 from .database import get_db
-from .models import EmailVerification, User
+from .models import Block, Connection, EmailVerification, Report, Student, User
 from .rate_limit import limiter
 from .auth_schemas import (
-    ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, TokenResponse, UserOut, VerifyEmailRequest,
+    DeleteAccountRequest, ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, TokenResponse, UserOut, VerifyEmailRequest,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
@@ -206,3 +206,28 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
     db.refresh(user)
     limiter.reset(f"login:{email}")
     return {"access_token": create_access_token(user.id, user.token_version), "user": user}
+
+
+@router.delete("/me", status_code=204)
+def delete_account(
+    payload: DeleteAccountRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Permanently remove the account and everything stored about it."""
+    limiter.hit(f"delete:{user.id}", limit=5, window=3600,
+                detail="Too many attempts. Try again in an hour.")
+    # Not 401: that would look like an expired login.
+    if not verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=400, detail="That password is wrong.")
+    # Deleted explicitly because SQLite does not enforce the cascades.
+    for model, columns in (
+        (Connection, (Connection.low_user_id, Connection.high_user_id)),
+        (Block, (Block.blocker_id, Block.blocked_id)),
+        (Report, (Report.reporter_id, Report.reported_id)),
+        (EmailVerification, (EmailVerification.user_id,)),
+        (Student, (Student.owner_id,)),
+    ):
+        db.query(model).filter(or_(*(column == user.id for column in columns))).delete(synchronize_session=False)
+    db.delete(user)
+    db.commit()

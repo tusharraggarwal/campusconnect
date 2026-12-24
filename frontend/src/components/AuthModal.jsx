@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { request } from "../api";
+import PrivacyNotice from "./PrivacyNotice";
 
 export default function AuthModal({ startWith = "login", onSignedIn, onNotice }) {
   const [mode, setMode] = useState(startWith);
@@ -79,6 +80,7 @@ export default function AuthModal({ startWith = "login", onSignedIn, onNotice })
       {askPassword && <label>{resetting ? "New password" : "Password"}<input key={resetting ? "new" : "current"} required type="password" autoComplete={newPassword ? "new-password" : "current-password"} minLength={newPassword ? 10 : 1} maxLength="128" {...field("password")} placeholder={newPassword ? "At least 10 characters" : "Your password"}/></label>}
       <button className="primary-button full-width" type="submit" disabled={busy}>{busy ? "Please wait..." : action} <ArrowRight size={16}/></button>
     </form>
+    {mode === "register" && !forgot && !resetting && <details className="privacy-details"><summary>Privacy: what we store and who sees it</summary><PrivacyNotice/></details>}
     {step === "credentials" && mode === "login" && <p className="auth-switch"><button type="button" onClick={() => setStep("forgot")}>Forgot password?</button></p>}
     {step === "credentials" && <p className="auth-switch">{mode === "register" ? "Already registered?" : "New to CampusConnect?"} <button type="button" onClick={() => setMode(mode === "register" ? "login" : "register")}>{mode === "register" ? "Log in" : "Create an account"}</button></p>}
     {(verifying || resetting) && <p className="auth-switch">Didn't receive a code? <button type="button" onClick={resend}>Resend code</button> · <button type="button" onClick={() => setStep(resetting ? "forgot" : "credentials")}>Go back</button></p>}

@@ -11,8 +11,9 @@ An AI-powered campus networking platform that helps students discover project pa
 
 ## Features
 
-- **Student profiles:** create, edit or delete a profile with course, year, bio, skills, interests, goals and what you're looking for
+- **Student profiles:** create and edit a profile with course, year, bio, skills, interests, goals and what you're looking for
 - **Discover and search:** browse the campus community and filter by skills and interests
+- **Privacy and account deletion:** a privacy notice, and students can permanently delete their account and data from Settings
 - **Connection requests:** send, accept, decline or cancel; email addresses are shared only after a request is accepted. The recipient gets an email about each new request (at most one a day from the same person)
 - **Report and block:** blocked students are hidden from each other; reports are saved and can be emailed to a moderator
 - **Recommendations ("For you"):** TF-IDF and cosine-similarity matching against your own profile
