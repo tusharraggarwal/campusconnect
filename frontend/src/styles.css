@@ -1,16 +1,17 @@
 /* ---------- themes ---------- */
-/* "Sunset" (dark) is the default; "Daylight" is the light mode. */
+/* "Midnight" (dark) is the default; "Daylight" is the light mode. */
 :root{
-  --bg:#150b1c;--solid:#2a1533;--surface:rgba(70,32,72,.55);--line:rgba(255,170,190,.18);--line-strong:rgba(255,170,190,.38);
-  --text:#fff6f4;--muted:#cdb0c2;--accent:#ff6b81;--accent-2:#ffb65c;--mint:#4be3b0;
+  --bg:#0b1020;--solid:#151c33;--surface:rgba(30,40,72,.65);--line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.2);
+  --text:#f4f6ff;--muted:#a3adc9;--accent:#818cf8;--accent-2:#38bdf8;--mint:#4be3b0;
   /* dark enough for white text to stay readable */
-  --gradient:linear-gradient(120deg,#d81e63,#d8431f 55%,#b95f08);--edge:#7c1d40;--glow:rgba(255,79,135,.4);
-  --headline:linear-gradient(100deg,#ff8fb0,#ffc46b);--link:#ffa7ba;--soft-text:#ffdbe2;--body-text:#ead7e3;
-  --tint:rgba(255,107,129,.14);--shared-text:#a8f5da;
-  --bar:rgba(32,15,40,.82);--card:linear-gradient(160deg,rgba(58,28,68,.94),rgba(29,15,39,.96));--card-edge:rgba(14,6,20,.9);
-  --dialog:linear-gradient(160deg,#321a3f,#1c0f26);--chat:rgba(34,18,43,.97);--toast:#3c1d47;--field:rgba(0,0,0,.26);--hover:rgba(255,255,255,.08);
-  --glow-a:rgba(255,79,135,.3);--glow-b:rgba(255,172,63,.18);--grid:rgba(255,130,160,.15);
-  --orb:radial-gradient(circle at 35% 30%,#ffd0a0,#ff5c85 45%,#4a1440 75%);--orbit-2:rgba(255,182,92,.25);
+  --gradient:linear-gradient(120deg,#4f46e5,#6d28d9);--edge:#2c277e;--glow:rgba(99,102,241,.3);
+  --headline:linear-gradient(100deg,#818cf8,#38bdf8);--link:#a5b4fc;--soft-text:#e0e7ff;--body-text:#d3d8ea;
+  --tint:rgba(99,102,241,.16);--shared-text:#a8f5da;
+  --bar:rgba(11,16,32,.85);--card:#151c33;--card-edge:rgba(0,0,0,.5);
+  --dialog:#151c33;--chat:rgba(21,28,51,.98);--toast:#1d2644;--field:rgba(0,0,0,.26);--hover:rgba(255,255,255,.08);
+  --glow-a:rgba(99,102,241,.16);--glow-b:rgba(56,189,248,.08);--grid:rgba(99,102,241,.1);
+  --orb:radial-gradient(circle at 35% 30%,#fff,#818cf8 40%,#0b1020 78%);--orbit-2:rgba(56,189,248,.2);
+  --avatar-bg:linear-gradient(140deg,#e0e7ff,#cdeafe);--avatar-text:#312e81;
   --notice-text:#ffd9a0;--notice-bg:rgba(255,170,60,.1);--notice-line:rgba(255,190,90,.35);--shadow:rgba(0,0,0,.35);
   --display:'Sora','Inter',system-ui,sans-serif;
   font-family:'Inter',system-ui,-apple-system,sans-serif;color:var(--text);background:var(--bg);color-scheme:dark;
@@ -27,6 +28,7 @@
   --glow-a:rgba(255,140,100,.25);--glow-b:rgba(122,92,255,.16);--grid:rgba(91,69,224,.12);
   --orb:radial-gradient(circle at 35% 30%,#e7e0ff,#8a72f0 45%,#4a34a8 75%);--orbit-2:rgba(229,72,44,.2);
   --notice-text:#8a4b00;--notice-bg:#fff3dc;--notice-line:#f0c577;--shadow:rgba(60,35,100,.13);
+  --avatar-bg:linear-gradient(140deg,#ffe3ea,#ffe4c4);--avatar-text:#8c1d45;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -49,7 +51,7 @@ p{margin:0}
   background-size:58px 58px;mask-image:linear-gradient(transparent,#000 70%)}
 
 /* ---------- buttons ---------- */
-.primary-button,.outline-button,.ghost-button,.card-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font-weight:600;font-size:15px;min-height:48px;padding:0 22px;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s}
+.primary-button,.outline-button,.ghost-button,.card-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font-weight:600;font-size:15px;min-height:48px;padding:0 22px;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s,scale .12s}
 .primary-button{border:0;background:var(--gradient);color:#fff;box-shadow:0 5px 0 var(--edge),0 14px 30px var(--glow)}
 .primary-button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 0 var(--edge),0 20px 38px var(--glow)}
 .primary-button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--edge),0 6px 14px var(--glow)}
@@ -157,7 +159,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
 .avatar.md{width:48px;height:48px}
 .avatar.lg{width:58px;height:58px;border:2px solid var(--line-strong);box-shadow:0 8px 20px var(--shadow)}
 .avatar.xl{width:92px;height:92px;border:4px solid var(--solid);box-shadow:0 12px 30px rgba(0,0,0,.45)}
-.avatar-fallback{display:inline-grid;place-items:center;background:linear-gradient(140deg,#ffe3ea,#ffe4c4);color:#8c1d45;font:700 16px var(--display)}
+.avatar-fallback{display:inline-grid;place-items:center;background:var(--avatar-bg);color:var(--avatar-text);font:700 16px var(--display)}
 .avatar.xl.avatar-fallback{font-size:28px}
 
 /* ---------- assistant ---------- */
@@ -187,7 +189,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
 .chat-foot{padding:4px 14px 12px;text-align:center;font-size:11px;color:var(--muted)}
 
 /* ---------- dialogs ---------- */
-.modal-backdrop{position:fixed;inset:0;z-index:13;display:grid;place-items:center;padding:18px;background:rgba(12,6,18,.6);backdrop-filter:blur(10px);perspective:1200px}
+.modal-backdrop{position:fixed;inset:0;z-index:13;display:grid;place-items:center;padding:18px;background:rgba(4,7,16,.68);backdrop-filter:blur(10px);perspective:1200px}
 .modal{position:relative;width:min(510px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:30px;border-radius:26px;border:1px solid var(--line-strong);background:var(--dialog);box-shadow:0 40px 100px rgba(0,0,0,.45);animation:flip-in .35s cubic-bezier(.2,.8,.3,1)}
 @keyframes flip-in{from{opacity:0;transform:rotateX(12deg) translateY(30px) scale(.95)}}
 .modal-close{position:absolute;top:16px;right:16px;z-index:2;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:12px;background:var(--hover)}
@@ -321,3 +323,14 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
 .profile-form label.check input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--accent)}
 .blocked-list{display:grid;gap:8px;max-width:420px;margin:0;padding:0;list-style:none}
 .blocked-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+
+/* ---------- click animations ---------- */
+button{transition:scale .12s}
+/* network nodes are excluded: they are positioned with transform every frame */
+button:not(:disabled,.network-node):active{scale:.91}
+.fx-ripple{position:fixed;z-index:100;overflow:hidden;pointer-events:none}
+.fx-ripple i{position:absolute;border-radius:50%;background:currentColor;opacity:0}
+.fx-spark{position:fixed;z-index:100;width:11px;height:11px;border-radius:50%;pointer-events:none}
+.fx-ring{position:fixed;z-index:100;width:90px;height:90px;border:3px solid var(--accent-2);border-radius:50%;pointer-events:none}
+.connect-box,.request-card{animation:fx-pop .45s cubic-bezier(.2,1.8,.4,1) backwards}
+@keyframes fx-pop{from{opacity:0;scale:.82}}
