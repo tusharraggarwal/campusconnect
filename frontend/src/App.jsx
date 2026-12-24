@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bot, Check, Compass, Inbox, LogOut, Moon, Plus, Search, Sparkles, Sun, UserPen, Users, X } from "lucide-react";
+import { Check, Compass, Inbox, Moon, Plus, Search, Settings, Sparkles, Sun, Users, X } from "lucide-react";
 import { request } from "./api";
 import { demoFallback } from "./demoData";
 import StudentCard, { Avatar } from "./components/StudentCard";
@@ -8,6 +8,8 @@ import ProfileView from "./components/ProfileView";
 import AuthModal from "./components/AuthModal";
 import ProfileForm from "./components/ProfileForm";
 import ChatPanel from "./components/ChatPanel";
+import RobotIcon from "./components/RobotIcon";
+import SettingsPanel from "./components/SettingsPanel";
 import ConnectActions from "./components/ConnectActions";
 import RequestsList from "./components/RequestsList";
 import SafetyActions from "./components/SafetyActions";
@@ -161,6 +163,7 @@ function App() {
     if (status !== "ready") { setNotice("Still connecting to the server. Please try again in a moment."); return; }
     setModal("profile");
   }
+  const toggleTheme = () => setTheme(theme === "light" ? "dark" : "light");
   function logout() { clearSession(); setModal(null); setNotice("You have been logged out."); }
   function signedIn({access_token,user}) {
     localStorage.setItem(TOKEN_KEY,access_token);
@@ -240,13 +243,12 @@ function App() {
       <a className="brand" href="#/home" aria-label="campusconnect home"><span className="brand-mark"><Users size={18}/></span><span className="brand-name">campus<em>connect</em></span></a>
       {inApp && <nav className="nav-pills" aria-label="Sections">{tabButtons}</nav>}
       <div className="top-actions">
-        {inApp && <button className="icon-button" aria-label="Ask Campus AI" title="Ask Campus AI" onClick={()=>setChatOpen(true)}><Bot size={18}/></button>}
-        <button className="icon-button" aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Dark mode" : "Light mode"} onClick={()=>setTheme(theme === "light" ? "dark" : "light")}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button>
-        {currentUser
-          ? <>{inApp && <button className="ghost-button" onClick={openProfile}><UserPen size={17}/><span>Edit profile</span></button>}
-              <span className="user-chip" title={currentUser.full_name}>{currentUser.full_name[0].toUpperCase()}</span></>
-          : !signedInNow && <button className="primary-button compact" onClick={()=>setModal("auth")}>Log in</button>}
-        {signedInNow && <button className="icon-button" aria-label="Log out" title="Log out" onClick={logout}><LogOut size={18}/></button>}
+        {signedInNow
+          ? <button className="ghost-button settings-button" aria-label="Settings" title="Settings" onClick={()=>setModal("settings")}><Settings size={18}/><span>Settings</span></button>
+          : <>
+              <button className="icon-button" aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Dark mode" : "Light mode"} onClick={toggleTheme}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button>
+              <button className="primary-button compact" onClick={()=>setModal("auth")}>Log in</button>
+            </>}
       </div>
     </header>
 
@@ -322,6 +324,7 @@ function App() {
     {modal && <div className="modal-backdrop" onClick={()=>setModal(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
       <button className="modal-close" aria-label="Close" onClick={()=>setModal(null)}><X size={19}/></button>
       {modal==="auth" || modal==="join" ? <AuthModal startWith={modal==="join" ? "register" : "login"} onSignedIn={signedIn} onNotice={setNotice}/>
+        : modal==="settings" ? <SettingsPanel user={currentUser} profile={inApp ? profile : null} token={authToken} theme={theme} onTheme={toggleTheme} onEdit={openProfile} onLogout={logout} onDeleted={profileChanged} onError={profileFailed}/>
         : modal==="profile" ? <ProfileForm profile={profile} token={authToken} onDone={profileChanged} onError={profileFailed}/>
         : <ProfileView person={modal}>
             {connectArea(modal)}
@@ -329,6 +332,7 @@ function App() {
           </ProfileView>}
     </div></div>}
 
+    {inApp && !chatOpen && <button className="ask-bot" aria-label="Ask Campus AI" title="Ask Campus AI" onClick={()=>setChatOpen(true)}><span><RobotIcon size={46}/></span><b>Ask AI</b></button>}
     <ChatPanel key={authToken} open={chatOpen} onClose={()=>setChatOpen(false)} token={authToken} onAuthError={expireSession}/>
   </div>;
 }

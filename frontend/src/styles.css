@@ -349,7 +349,6 @@ button:not(:disabled,.network-node):active{scale:.97}
 @media(max-width:700px){.planet{width:48px;height:48px;right:-18px;top:88px}}
 
 /* ---------- content first ---------- */
-.ask-ai span{display:none}
 .hero{padding:28px 0 32px}
 @media(min-width:981px){.network{height:400px}}
 @media(max-width:760px){
@@ -424,3 +423,25 @@ button:not(:disabled,.network-node):active{scale:.97}
 :root:not([data-theme="light"]) body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1.6px 1.6px at 13px 29px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 141px 99px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 71px 203px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 63px 81px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 117px 253px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 233px 199px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 151px 179px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 131px 193px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 173px 241px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 17px 63px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 183px 179px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 151px 69px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 181px 253px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 13px 211px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 167px 203px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 123px 229px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 141px 29px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 221px 123px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 103px 251px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 47px 153px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 53px 89px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 121px 59px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 251px 63px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 183px 101px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 177px 173px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 233px 19px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 91px 159px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(1.6px 1.6px at 11px 73px,rgba(255,255,255,.5) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 13px 29px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 141px 99px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 71px 203px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 63px 81px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 117px 253px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 233px 199px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 151px 179px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 131px 193px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 173px 241px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(2.2px 2.2px at 17px 63px,rgba(170,200,255,.7) 45%,transparent 60%),radial-gradient(60% 55% at 8% 28%,rgba(194,38,70,.42),transparent 70%),radial-gradient(55% 60% at 92% 62%,rgba(112,52,170,.45),transparent 70%),radial-gradient(50% 45% at 45% 100%,rgba(190,50,110,.28),transparent 70%);background-size:260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,100% 100%,100% 100%,100% 100%}
 :root:not([data-theme="light"]) .student-card{background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),var(--tint),transparent 45%),linear-gradient(180deg,color-mix(in srgb,var(--tone) 24%,transparent),transparent 65%),rgba(14,14,24,.78)}
 :root:not([data-theme="light"]) .search-box,:root:not([data-theme="light"]) .chips button:not(.selected){background:rgba(20,20,32,.72)}
+
+/* ---------- Campus AI robot ---------- */
+.ask-bot{position:fixed;z-index:10;right:18px;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0}
+.ask-bot span{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,#c22633,#8445a8);border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 30px rgba(0,0,0,.4),0 0 26px rgba(176,58,109,.55)}
+.ask-bot b{font-size:11px;padding:3px 10px;border-radius:99px;background:var(--dialog);color:var(--text);border:1px solid var(--line-strong)}
+.ask-bot:hover span{filter:brightness(1.12)}
+@media(max-width:700px){.ask-bot{right:10px;bottom:calc(84px + env(safe-area-inset-bottom))}.ask-bot span{width:58px;height:58px}.ask-bot .robot{width:40px;height:40px}}
+@media(prefers-reduced-motion:no-preference){
+  .ask-bot span{animation:bob 3.6s ease-in-out infinite alternate}
+  .robot-eyes{transform-origin:24px 25px;animation:blink 5s infinite}
+}
+@keyframes bob{to{translate:0 -6px}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+/* ---------- settings ---------- */
+.setting-who{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.setting-who .avatar{width:48px;height:48px}
+.setting-who span,.setting span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.setting-who small,.setting small{color:var(--muted);font-size:12px;line-height:1.4}
+.settings{display:grid;gap:10px}
+.setting{display:grid;grid-template-columns:22px 1fr 17px;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--field)}
+.setting:hover{border-color:var(--line-strong);background:var(--hover)}
+.setting.danger{color:var(--accent-2);border-color:color-mix(in srgb,var(--accent-2) 45%,transparent);margin-top:8px}

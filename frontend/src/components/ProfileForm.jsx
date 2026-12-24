@@ -69,12 +69,6 @@ export default function ProfileForm({ profile, setup = false, token, onDone, onE
     );
   }
 
-  function remove() {
-    if (window.confirm("Delete your student profile? This cannot be undone.")) {
-      run(() => request("/students/me", { method: "DELETE", token }), "Your profile has been deleted.");
-    }
-  }
-
   const last = step === STEPS.length - 1;
   return <>
     <div className="modal-kicker"><Sparkles size={15}/> STEP {step + 1} OF {STEPS.length}</div>
@@ -108,7 +102,6 @@ export default function ProfileForm({ profile, setup = false, token, onDone, onE
         {!last && editing && <button key="next" type="button" className="outline-button" onClick={next}>Next <ArrowRight size={16}/></button>}
         <button key="submit" className="primary-button" type="submit" disabled={busy}>{editing ? "Save changes" : !last ? "Continue" : profile ? "Save my profile" : "Create my profile"}</button>
       </div>
-      {editing && <button className="danger-link" type="button" onClick={remove} disabled={busy}>Delete my profile</button>}
     </form>
   </>;
 }
