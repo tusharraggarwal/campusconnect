@@ -3,13 +3,14 @@ import pytest
 from app import safety
 from app.database import SessionLocal
 from app.models import User
+from conftest import COMPLETE
 
 
 @pytest.fixture
 def people(client, signup):
     def _person(email, name):
         headers = signup(email, name=name)
-        created = client.post("/api/students", json={"name": name, "skills": ["Python"]}, headers=headers)
+        created = client.post("/api/students", json={**COMPLETE, "name": name}, headers=headers)
         assert created.status_code == 201
         return headers, created.json()["id"]
 

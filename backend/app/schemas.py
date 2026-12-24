@@ -23,15 +23,24 @@ Tags = Annotated[list[_text(50, 1)], Field(max_length=20)]
 
 
 class StudentCreate(BaseModel):
+    """Matching compares profile text, so the fields it relies on are required."""
+
     name: _text(100, 2)
-    course: _text(120) = ""
-    year: _text(40) = ""
+    course: _text(120, 2)
+    year: _text(40, 1)
     bio: _text(1000) = ""
-    skills: Tags = []
-    interests: Tags = []
+    skills: Tags
+    interests: Tags
     goals: Tags = []
-    looking_for: _text(200) = ""
+    looking_for: _text(200, 1)
     avatar: _text(500) = ""
+
+    @field_validator("skills", "interests")
+    @classmethod
+    def at_least_two(cls, value: list[str]) -> list[str]:
+        if len({item.lower() for item in value}) < 2:
+            raise ValueError("Add at least two different entries.")
+        return value
 
     @field_validator("avatar")
     @classmethod

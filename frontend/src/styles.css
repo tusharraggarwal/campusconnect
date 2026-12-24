@@ -392,3 +392,4 @@ button:not(:disabled,.network-node):active{scale:.97}
 /* ---------- required profile setup ---------- */
 .setup{width:min(560px,100%);margin:24px auto 56px;padding:28px 24px;border:1px solid var(--line-strong);border-radius:26px;background:var(--dialog)}
 .setup h2{font-size:26px;letter-spacing:-.6px;margin-bottom:8px}
+.form-problem{color:var(--accent-2);font-size:14px;font-weight:600}

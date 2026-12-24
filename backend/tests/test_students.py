@@ -1,13 +1,14 @@
 from types import SimpleNamespace
 
 import pytest
+from conftest import COMPLETE
 
 from app import main
 from app.database import SessionLocal
 from app.models import Student
 from app.recommender import recommend_students
 
-PROFILE = {"name": "Asha", "bio": "Python developer", "skills": ["Python"]}
+PROFILE = {**COMPLETE, "name": "Asha", "bio": "Python developer"}
 
 
 def test_profiles_need_login_unless_public(client, monkeypatch):
@@ -35,9 +36,15 @@ def test_one_profile_per_user_with_edit_and_delete(client, signup):
 
 @pytest.mark.parametrize("change", [
     {"name": "  "},
+    {"course": ""},
+    {"year": " "},
+    {"looking_for": ""},
+    {"skills": ["Python"]},
+    {"skills": ["Python", "python"]},
+    {"interests": []},
     {"bio": "a" * 1001},
-    {"skills": ["x"] * 21},
-    {"skills": ["x" * 51]},
+    {"skills": [f"skill {i}" for i in range(21)]},
+    {"skills": ["x" * 51, "SQL"]},
     {"avatar": "https://tracker.example/p.png"},
     {"avatar": "http://i.pravatar.cc/1"},
 ])
