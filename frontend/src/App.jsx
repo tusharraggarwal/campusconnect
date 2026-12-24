@@ -8,6 +8,7 @@ import ProfileView from "./components/ProfileView";
 import AuthModal from "./components/AuthModal";
 import ProfileForm from "./components/ProfileForm";
 import ChatPanel from "./components/ChatPanel";
+import MyProfile from "./components/MyProfile";
 import RobotIcon from "./components/RobotIcon";
 import SettingsPanel from "./components/SettingsPanel";
 import ConnectActions from "./components/ConnectActions";
@@ -42,7 +43,7 @@ async function fetchCampus(token) {
 const NO_CONNECTIONS = { incoming: [], outgoing: [], accepted: [] };
 
 // Each page has its own address, so refresh and the back button stay where you are.
-const PAGES = { home: "Home", discover: "Discover", matches: "Your matches", teammates: "Find teammates", requests: "Requests" };
+const PAGES = { home: "Home", discover: "Discover", matches: "Your matches", teammates: "Find teammates", requests: "Requests", profile: "My profile" };
 const pageFromHash = () => PAGES[window.location.hash.replace(/^#\/?/, "")] || "Discover";
 function go(label) {
   window.location.hash = `/${Object.keys(PAGES).find(key => PAGES[key] === label)}`;
@@ -230,7 +231,8 @@ function App() {
     "Discover": { title: "Meet your campus", detail: "A growing community of people, skills and ideas." },
     "Your matches": { title: "Your matches", detail: "People whose interests and direction overlap with yours." },
     "Find teammates": { title: "Potential teammates", detail: "People who could bring a missing skill to your project." },
-    "Requests": { title: "Requests", detail: "People who want to connect, and the ones you have asked." }
+    "Requests": { title: "Requests", detail: "People who want to connect, and the ones you have asked." },
+    "My profile": { title: "My profile", detail: "What classmates see, and the people you're connected with." }
   }[page];
 
   const tabs = [["Discover",Compass],["Your matches",Sparkles],["Find teammates",Users],["Requests",Inbox]];
@@ -244,7 +246,8 @@ function App() {
       {inApp && <nav className="nav-pills" aria-label="Sections">{tabButtons}</nav>}
       <div className="top-actions">
         {signedInNow
-          ? <button className="ghost-button settings-button" aria-label="Settings" title="Settings" onClick={()=>setModal("settings")}><Settings size={18}/><span>Settings</span></button>
+          ? <>{inApp && profile && <button className={`me-button ${page==="My profile"?"selected":""}`} aria-label="My profile" title="My profile" aria-current={page==="My profile"?"page":undefined} onClick={()=>go("My profile")}><Avatar person={profile}/><span>My profile</span></button>}
+            <button className="ghost-button settings-button" aria-label="Settings" title="Settings" onClick={()=>setModal("settings")}><Settings size={18}/><span>Settings</span></button></>
           : <>
               <button className="icon-button" aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Dark mode" : "Light mode"} onClick={toggleTheme}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button>
               <button className="primary-button compact" onClick={()=>setModal("auth")}>Log in</button>
@@ -305,7 +308,10 @@ function App() {
             {popularSkills.map(name=><button key={name} className={skill===name?"selected":""} aria-pressed={skill===name} onClick={()=>setSkill(skill===name?"":name)}>{name}</button>)}
           </div>
         </div>}
-        {page === "Requests"
+        {page === "My profile"
+          ? profile && <MyProfile profile={profile} email={currentUser?.email} connections={connections} busy={busy} onAction={connectionAction} onOpen={connect}
+              onEdit={openProfile} onDiscover={()=>go("Discover")} onRequests={()=>go("Requests")}/>
+          : page === "Requests"
           ? <RequestsList connections={connections} blocks={blocks} onUnblock={unblock} busy={busy} onAction={connectionAction} onOpen={connect}
               emptyText="No requests yet. Open someone's profile and tap Connect."/>
           : <div className="student-grid" key={page}>
