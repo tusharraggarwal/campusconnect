@@ -492,3 +492,18 @@ button:not(:disabled,.network-node):active{scale:.97}
 .my-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:12px}
 .my-groups h4{font-size:13px;margin-bottom:8px}
 :root:not([data-theme="light"]) .my-card{background:rgba(14,14,24,.82)}
+/* Bigger profile and settings buttons: round where space is tight, labelled where it fits */
+.top-actions .me-button,.top-actions .settings-button{flex:none;width:46px;height:46px;min-width:0;min-height:0;padding:0;justify-content:center;gap:8px;border-radius:99px;border:1px solid var(--line-strong);background:var(--hover);color:var(--text)}
+.top-actions .me-button .avatar{width:40px;height:40px;border:0}
+.top-actions .me-button .avatar-fallback{font-size:14px}
+.top-actions .me-button>span:not(.avatar),.top-actions .settings-button>span{display:none}
+.top-actions .settings-button svg{width:23px;height:23px}
+.top-actions .me-button:hover,.top-actions .settings-button:hover{border-color:var(--accent-2)}
+.top-actions .me-button.selected{border-color:var(--accent-2);box-shadow:0 0 0 2px var(--accent-2)}
+@media(min-width:600px) and (max-width:1180px),(min-width:1480px){
+  .top-actions .me-button{width:auto;padding:0 16px 0 2px}
+  .top-actions .settings-button{width:auto;padding:0 16px}
+  .top-actions .me-button>span:not(.avatar),.top-actions .settings-button>span{display:inline}
+}
+@media(max-width:480px){.top-actions{gap:8px}}
+.people>.empty-state{margin-top:20px}
