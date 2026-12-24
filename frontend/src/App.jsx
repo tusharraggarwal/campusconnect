@@ -179,7 +179,7 @@ function App() {
 
   async function connectionAction(action, person) {
     const [method, path, done] = {
-      send: ["POST", "", "Request sent."], accept: ["POST", "/accept", "You're now connected."],
+      send: ["POST", "", "Request sent."], accept: ["POST", "/accept", "You're now connected. Find them in My profile."],
       decline: ["POST", "/decline", "Request declined."], remove: ["DELETE", "", "Removed."],
     }[action];
     setBusy(true);
@@ -231,7 +231,7 @@ function App() {
     "Discover": { title: "Meet your campus", detail: "A growing community of people, skills and ideas." },
     "Your matches": { title: "Your matches", detail: "People whose interests and direction overlap with yours." },
     "Find teammates": { title: "Potential teammates", detail: "People who could bring a missing skill to your project." },
-    "Requests": { title: "Requests", detail: "People who want to connect, and the ones you have asked." },
+    "Requests": { title: "Requests", detail: "Requests waiting for a reply, from you or from them." },
     "My profile": { title: "My profile", detail: "What classmates see, and the people you're connected with." }
   }[page];
 
@@ -313,7 +313,7 @@ function App() {
               onEdit={openProfile} onDiscover={()=>go("Discover")} onRequests={()=>go("Requests")}/>
           : page === "Requests"
           ? <RequestsList connections={connections} blocks={blocks} onUnblock={unblock} busy={busy} onAction={connectionAction} onOpen={connect}
-              emptyText="No requests yet. Open someone's profile and tap Connect."/>
+              emptyText="No pending requests. Your connections are on My profile."/>
           : <div className="student-grid" key={page}>
             {displayList.map((person,index)=><StudentCard key={person.id} index={index} person={person} score={person.matchScore} reason={person.matchReason} mode={page} mySkills={mySkills} myInterests={myInterests} onConnect={connect}/>)}
             {!displayList.length && <div className="empty-state"><Users size={28}/><p>{emptyText}</p></div>}

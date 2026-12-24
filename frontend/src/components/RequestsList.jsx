@@ -1,7 +1,8 @@
 import { Avatar, toneOf } from "./StudentCard";
 import ConnectActions from "./ConnectActions";
 
-const GROUPS = [["incoming", "Waiting for you"], ["accepted", "Connected"], ["outgoing", "Sent"]];
+// Accepted connections live on the My profile page.
+const GROUPS = [["incoming", "Waiting for you"], ["outgoing", "Sent"]];
 
 export default function RequestsList({ connections, blocks, onUnblock, busy, onAction, onOpen, emptyText }) {
   const empty = GROUPS.every(([key]) => !connections[key].length);
