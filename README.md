@@ -150,7 +150,9 @@ alembic revision --autogenerate -m "describe the change"
 
 ## Handling reports
 
-Set `REPORT_EMAIL` on Render to receive each report by email. All reports are also kept in the database:
+Set `ADMIN_EMAILS` on Render to your own account's email (separate several with commas). After logging in, **Settings, then Admin** shows reports, lets you suspend or restore accounts and shows usage numbers. Nobody is an admin unless listed.
+
+Set `REPORT_EMAIL` on Render to receive each report by email. All reports are also kept in the database until dismissed:
 
 ```sql
 SELECT r.id, r.created_at, r.reason, r.details, reported.email AS reported, reporter.email AS reported_by

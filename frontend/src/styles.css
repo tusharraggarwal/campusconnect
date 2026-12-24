@@ -525,3 +525,22 @@ button:not(:disabled,.network-node):active{scale:.97}
 footer .text-button{padding:0}
 .delete-confirm{padding:14px;border:1px solid color-mix(in srgb,var(--accent-2) 45%,transparent);border-radius:16px}
 .delete-confirm p{font-size:13px;color:var(--muted)}
+
+/* ---------- admin ---------- */
+.admin{display:grid;gap:14px;margin-top:24px}
+.admin h3{margin-top:18px}
+.admin h3 span{color:var(--muted);font-weight:500}
+.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.admin-stats div,.admin-list li{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.admin-stats dt{font-size:13px;color:var(--muted)}
+.admin-stats dd{margin:4px 0 0;font-size:28px;font-weight:700}
+.admin-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.admin-list li{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.admin-info{min-width:0;display:grid;gap:4px;font-size:14px;overflow-wrap:anywhere}
+.admin-info summary{cursor:pointer;color:var(--link);font-size:13px}
+.admin-info details p{margin-top:6px}
+.admin-muted{color:var(--muted);font-size:13px}
+.admin-tag{font-style:normal;font-size:12px;color:var(--link);border:1px solid var(--line-strong);border-radius:99px;padding:2px 8px;margin-left:6px}
+.admin-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+.admin-actions button:not(.text-button){min-height:40px;padding:0 16px}
+@media(max-width:640px){.admin-stats{grid-template-columns:repeat(2,1fr)}.admin-list li{flex-direction:column}.admin-actions{flex-direction:row;flex-wrap:wrap;align-items:center}}

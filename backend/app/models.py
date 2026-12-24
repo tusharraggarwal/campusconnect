@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 
 from sqlalchemy import Integer, String, Text, JSON, DateTime, Boolean, ForeignKey, UniqueConstraint, false
@@ -39,6 +40,11 @@ class User(Base):
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     # Set by a moderator: the account cannot be used and its profile is hidden.
     is_suspended: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+
+    @property
+    def is_admin(self) -> bool:
+        admins = os.getenv("ADMIN_EMAILS", "").lower().split(",")
+        return self.is_verified and self.email in {a.strip() for a in admins}
 
 
 class EmailVerification(Base):

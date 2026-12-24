@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { ChevronRight, LogOut, Moon, Settings, Sun, Trash2, UserPen } from "lucide-react";
+import { ChevronRight, LogOut, Moon, Settings, ShieldCheck, Sun, Trash2, UserPen } from "lucide-react";
 import { request } from "../api";
 import { Avatar, toneOf } from "./StudentCard";
 
 // profile is null until the required setup is finished.
-export default function SettingsPanel({ user, profile, token, theme, onTheme, onEdit, onLogout, onDeleted, onError }) {
+export default function SettingsPanel({ user, profile, token, theme, onTheme, onEdit, onAdmin, onLogout, onDeleted, onError }) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
@@ -35,6 +35,7 @@ export default function SettingsPanel({ user, profile, token, theme, onTheme, on
     </div>
     <div className="settings">
       {profile && row(UserPen, "Edit profile", "Name, course, skills and what you're looking for", onEdit)}
+      {onAdmin && row(ShieldCheck, "Admin", "Reports, accounts and usage", onAdmin)}
       {row(light ? Moon : Sun, light ? "Dark mode" : "Light mode", "Change how the app looks", onTheme)}
       {row(LogOut, "Log out", "Sign out on this device", onLogout)}
       {row(Trash2, "Delete account", "Permanently removes your account and all your data", () => setConfirming(!confirming), "danger")}

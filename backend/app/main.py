@@ -21,6 +21,7 @@ from .safety import router as safety_router
 from .visibility import hidden_user_ids, visible
 from .auth import bearer_scheme, get_current_user, get_jwt_secret
 from .auth_routes import router as auth_router
+from .admin import router as admin_router
 from .connections import involving, router as connections_router
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(connections_router)
 app.include_router(safety_router)
+app.include_router(admin_router)
 
 
 def require_reader(

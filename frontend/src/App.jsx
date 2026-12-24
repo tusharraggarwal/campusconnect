@@ -15,6 +15,7 @@ import SettingsPanel from "./components/SettingsPanel";
 import ConnectActions from "./components/ConnectActions";
 import RequestsList from "./components/RequestsList";
 import SafetyActions from "./components/SafetyActions";
+import AdminPage from "./components/AdminPage";
 import { missingField } from "./profileRules";
 
 const TOKEN_KEY = "campusconnect_token";
@@ -44,7 +45,7 @@ async function fetchCampus(token) {
 const NO_CONNECTIONS = { incoming: [], outgoing: [], accepted: [] };
 
 // Each page has its own address, so refresh and the back button stay where you are.
-const PAGES = { home: "Home", discover: "Discover", matches: "Your matches", teammates: "Find teammates", requests: "Requests", profile: "My profile" };
+const PAGES = { home: "Home", discover: "Discover", matches: "Your matches", teammates: "Find teammates", requests: "Requests", profile: "My profile", admin: "Admin" };
 const pageFromHash = () => PAGES[window.location.hash.replace(/^#\/?/, "")] || "Discover";
 function go(label) {
   window.location.hash = `/${Object.keys(PAGES).find(key => PAGES[key] === label)}`;
@@ -138,7 +139,7 @@ function App() {
   // Your own profile is left out of the list and the orbit.
   const community = useMemo(()=>signedInNow ? data.students.filter(p=>p.id !== profile?.id) : demoFallback,[signedInNow,data.students,profile]);
   const loading = signedInNow && (!currentUser || status !== "ready");
-  const page = signedInNow ? active : "Home";
+  const page = !signedInNow ? "Home" : active === "Admin" && !currentUser?.is_admin ? "Discover" : active;
   // A complete profile is required: nothing else is shown until a student has one.
   const needsProfile = signedInNow && !loading && (!profile || missingField(profile) !== null);
   const inApp = signedInNow && !needsProfile;
@@ -234,7 +235,8 @@ function App() {
     "Your matches": { title: "Your matches", detail: "People whose interests and direction overlap with yours." },
     "Find teammates": { title: "Potential teammates", detail: "People who could bring a missing skill to your project." },
     "Requests": { title: "Requests", detail: "Requests waiting for a reply, from you or from them." },
-    "My profile": { title: "My profile", detail: "What classmates see, and the people you're connected with." }
+    "My profile": { title: "My profile", detail: "What classmates see, and the people you're connected with." },
+    "Admin": { title: "Admin", detail: "Review reports, suspend accounts and see how the app is used." }
   }[page];
 
   const tabs = [["Discover",Compass],["Your matches",Sparkles],["Find teammates",Users],["Requests",Inbox]];
@@ -313,6 +315,8 @@ function App() {
         {page === "My profile"
           ? profile && <MyProfile profile={profile} email={currentUser?.email} connections={connections} busy={busy} onAction={connectionAction} onOpen={connect}
               onEdit={openProfile} onDiscover={()=>go("Discover")} onRequests={()=>go("Requests")}/>
+          : page === "Admin"
+          ? <AdminPage token={authToken} onError={profileFailed}/>
           : page === "Requests"
           ? <RequestsList connections={connections} blocks={blocks} onUnblock={unblock} busy={busy} onAction={connectionAction} onOpen={connect}
               emptyText="No pending requests. Your connections are on My profile."/>
@@ -332,7 +336,7 @@ function App() {
     {modal && <div className="modal-backdrop" onClick={()=>setModal(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
       <button className="modal-close" aria-label="Close" onClick={()=>setModal(null)}><X size={19}/></button>
       {modal==="auth" || modal==="join" ? <AuthModal startWith={modal==="join" ? "register" : "login"} onSignedIn={signedIn} onNotice={setNotice}/>
-        : modal==="settings" ? <SettingsPanel user={currentUser} profile={inApp ? profile : null} token={authToken} theme={theme} onTheme={toggleTheme} onEdit={openProfile} onLogout={logout} onDeleted={accountDeleted} onError={profileFailed}/>
+        : modal==="settings" ? <SettingsPanel user={currentUser} profile={inApp ? profile : null} token={authToken} theme={theme} onTheme={toggleTheme} onEdit={openProfile} onAdmin={inApp && currentUser?.is_admin ? ()=>{ setModal(null); go("Admin"); } : null} onLogout={logout} onDeleted={accountDeleted} onError={profileFailed}/>
         : modal==="privacy" ? <><h2>Privacy</h2><PrivacyNotice/></>
         : modal==="profile" ? <ProfileForm profile={profile} token={authToken} onDone={profileChanged} onError={profileFailed}/>
         : <ProfileView person={modal}>
