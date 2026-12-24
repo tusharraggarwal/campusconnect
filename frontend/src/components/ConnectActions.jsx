@@ -4,7 +4,7 @@ import { Mail, MessageCircle } from "lucide-react";
 export default function ConnectActions({ link, person, busy, onAction }) {
   const first = person.name.split(" ")[0];
   const button = (label, action, style = "primary-button", icon = null) =>
-    <button type="button" className={`${style} full-width`} disabled={busy} data-celebrate={action === "send" || action === "accept" || undefined} onClick={() => onAction(action, person)}>{icon}{label}</button>;
+    <button type="button" className={`${style} full-width`} disabled={busy} onClick={() => onAction(action, person)}>{icon}{label}</button>;
 
   if (link.state === "accepted") return <div className="connect-box" key="accepted">
     <p><b>You're connected.</b> Say hello by email.</p>
