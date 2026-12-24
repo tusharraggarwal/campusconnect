@@ -21,6 +21,13 @@ from app.main import app
 from app.rate_limit import limiter
 
 
+# The smallest profile the API accepts.
+COMPLETE = {
+    "name": "Test Student", "course": "B.Tech CSE", "year": "2nd Year",
+    "skills": ["Python", "SQL"], "interests": ["AI", "Music"], "looking_for": "A teammate",
+}
+
+
 def drop_everything():
     metadata = MetaData()
     metadata.reflect(engine)

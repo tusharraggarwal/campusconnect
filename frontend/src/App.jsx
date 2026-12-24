@@ -11,6 +11,7 @@ import ChatPanel from "./components/ChatPanel";
 import ConnectActions from "./components/ConnectActions";
 import RequestsList from "./components/RequestsList";
 import SafetyActions from "./components/SafetyActions";
+import { missingField } from "./profileRules";
 
 const TOKEN_KEY = "campusconnect_token";
 const THEME_KEY = "campusconnect_theme";
@@ -134,8 +135,8 @@ function App() {
   const community = useMemo(()=>signedInNow ? data.students.filter(p=>p.id !== profile?.id) : demoFallback,[signedInNow,data.students,profile]);
   const loading = signedInNow && (!currentUser || status !== "ready");
   const page = signedInNow ? active : "Home";
-  // A profile is required: nothing else is shown until a student has one.
-  const needsProfile = signedInNow && !loading && !profile;
+  // A complete profile is required: nothing else is shown until a student has one.
+  const needsProfile = signedInNow && !loading && (!profile || missingField(profile) !== null);
   const inApp = signedInNow && !needsProfile;
 
 
@@ -241,7 +242,7 @@ function App() {
         {inApp && <button className="icon-button" aria-label="Ask Campus AI" title="Ask Campus AI" onClick={()=>setChatOpen(true)}><Bot size={18}/></button>}
         <button className="icon-button" aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Dark mode" : "Light mode"} onClick={()=>setTheme(theme === "light" ? "dark" : "light")}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button>
         {currentUser
-          ? <>{profile && <button className="ghost-button" onClick={openProfile}><UserPen size={17}/><span>Edit profile</span></button>}
+          ? <>{inApp && <button className="ghost-button" onClick={openProfile}><UserPen size={17}/><span>Edit profile</span></button>}
               <span className="user-chip" title={currentUser.full_name}>{currentUser.full_name[0].toUpperCase()}</span></>
           : !signedInNow && <button className="primary-button compact" onClick={()=>setModal("auth")}>Log in</button>}
         {signedInNow && <button className="icon-button" aria-label="Log out" title="Log out" onClick={logout}><LogOut size={18}/></button>}
@@ -255,7 +256,7 @@ function App() {
           {status === "offline" && <button className="outline-button" onClick={()=>setVersion(v=>v+1)}>Try again</button>}
         </div>
       : needsProfile ? <section className="setup" aria-label="Create your profile">
-          <ProfileForm key={currentUser.id} profile={null} token={authToken} onDone={message => { go("Discover"); profileChanged(message); }}
+          <ProfileForm key={currentUser.id} setup profile={profile} token={authToken} onDone={message => { go("Discover"); profileChanged(message); }}
             onError={err => err.status === 409 ? setVersion(v=>v+1) : profileFailed(err)}/>
         </section>
       : page === "Home" ? <>

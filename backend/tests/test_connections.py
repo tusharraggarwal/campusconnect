@@ -2,13 +2,14 @@ import pytest
 
 from app.database import SessionLocal
 from app.models import Student
+from conftest import COMPLETE
 
 
 @pytest.fixture
 def people(client, signup):
     def _person(email, name):
         headers = signup(email, name=name)
-        created = client.post("/api/students", json={"name": name}, headers=headers)
+        created = client.post("/api/students", json={**COMPLETE, "name": name}, headers=headers)
         assert created.status_code == 201
         return headers, created.json()["id"]
 
@@ -76,5 +77,5 @@ def test_deleting_a_profile_removes_its_connections(client, people):
     (asha, _), (ravi, ravi_id) = people
     client.post(f"/api/connections/{ravi_id}", headers=asha)
     assert client.delete("/api/students/me", headers=asha).status_code == 204
-    client.post("/api/students", json={"name": "Asha"}, headers=asha)
+    client.post("/api/students", json={**COMPLETE, "name": "Asha"}, headers=asha)
     assert names(client, ravi)["incoming"] == []
