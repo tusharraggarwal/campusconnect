@@ -49,7 +49,7 @@ export default function StudentCard({ person, score, reason, onConnect, mode, my
       {isMatch
         ? <div className="match-reason"><Sparkles size={15}/><div><b>{isTeam ? "Team fit" : "Why you match"}</b><p>{reason}</p></div></div>
         : <p className="interests">{(person.interests || []).slice(0, 3).join(" · ") || "Open to connecting"}</p>}
-      <button className="card-button" onClick={() => onConnect(person)}>Meet {person.name.split(" ")[0]} <ArrowUpRight size={16}/></button>
+      <button className="card-button" data-celebrate onClick={() => onConnect(person)}>Meet {person.name.split(" ")[0]} <ArrowUpRight size={16}/></button>
     </article>
   </div>;
 }
