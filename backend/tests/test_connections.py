@@ -2,6 +2,7 @@ import pytest
 
 from app.database import SessionLocal
 from app.models import Student
+from app import connections
 from conftest import COMPLETE
 
 
@@ -79,3 +80,41 @@ def test_deleting_a_profile_removes_its_connections(client, people):
     assert client.delete("/api/students/me", headers=asha).status_code == 204
     client.post("/api/students", json={**COMPLETE, "name": "Asha"}, headers=asha)
     assert names(client, ravi)["incoming"] == []
+
+
+@pytest.fixture
+def mail(monkeypatch):
+    sent = []
+    monkeypatch.setattr(connections, "send_email", lambda *message: sent.append(message))
+    return sent
+
+
+def test_request_is_emailed_once_without_addresses(client, signup, mail):
+    asha, ravi = signup("asha@iilm.edu"), signup("ravi@iilm.edu")
+    client.post("/api/students", json={**COMPLETE, "name": "Asha"}, headers=asha)
+    ravi_id = client.post("/api/students", json={**COMPLETE, "name": "Ravi"}, headers=ravi).json()["id"]
+    path = f"/api/connections/{ravi_id}"
+
+    assert client.post(path, headers=asha).status_code == 204
+    [(recipient, subject, text)] = mail
+    assert recipient == "ravi@iilm.edu"
+    assert subject == "Asha wants to connect on CampusConnect"
+    assert "#/requests" in text and "asha@iilm.edu" not in text
+
+    # Asking again, or cancelling and re-asking, sends nothing more.
+    client.post(path, headers=asha)
+    client.delete(path, headers=asha)
+    client.post(path, headers=asha)
+    assert len(mail) == 1
+
+
+def test_request_still_works_when_email_fails(client, signup, monkeypatch):
+    def broken(*message):
+        raise RuntimeError("mail is down")
+
+    monkeypatch.setattr(connections, "send_email", broken)
+    asha, ravi = signup("asha@iilm.edu"), signup("ravi@iilm.edu")
+    client.post("/api/students", json={**COMPLETE, "name": "Asha"}, headers=asha)
+    ravi_id = client.post("/api/students", json={**COMPLETE, "name": "Ravi"}, headers=ravi).json()["id"]
+    assert client.post(f"/api/connections/{ravi_id}", headers=asha).status_code == 204
+    assert len(client.get("/api/connections", headers=ravi).json()["incoming"]) == 1
