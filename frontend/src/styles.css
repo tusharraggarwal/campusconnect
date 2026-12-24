@@ -393,3 +393,25 @@ button:not(:disabled,.network-node):active{scale:.97}
 .setup{width:min(560px,100%);margin:24px auto 56px;padding:28px 24px;border:1px solid var(--line-strong);border-radius:26px;background:var(--dialog)}
 .setup h2{font-size:26px;letter-spacing:-.6px;margin-bottom:8px}
 .form-problem{color:var(--accent-2);font-size:14px;font-weight:600}
+
+/* A colour and a background for each student card */
+.tone-0{--tone:#c22633;--tone-2:#6e1620}
+.tone-1{--tone:#11848a;--tone-2:#0a4447}
+.tone-2{--tone:#3566c4;--tone-2:#1b3263}
+.tone-3{--tone:#8445a8;--tone-2:#432257}
+.tone-4{--tone:#b03a6d;--tone-2:#5a1c39}
+.student-card{background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),var(--tint),transparent 45%),linear-gradient(180deg,color-mix(in srgb,var(--tone) 16%,transparent),transparent 62%),var(--card);border-color:color-mix(in srgb,var(--tone) 32%,var(--line))}
+.student-card:hover{border-color:var(--tone)}
+.card-cover{height:78px;margin:-22px -22px 0;border-radius:21px 21px 0 0;flex:none;
+  background:radial-gradient(circle,rgba(255,255,255,.2) 1.2px,transparent 1.6px) 0 0/15px 15px,radial-gradient(120px circle at 85% 0,rgba(255,255,255,.22),transparent 70%),linear-gradient(120deg,var(--tone),var(--tone-2))}
+.student-card .card-top{margin-top:-52px;align-items:flex-start}
+.student-card .card-who{padding-top:48px}
+.student-card .match-ring{margin-top:40px}
+.student-card .avatar.lg{width:66px;height:66px;border:3px solid var(--card)}
+.student-card .avatar-fallback,.modal .avatar-fallback,.request-card .avatar-fallback{background:linear-gradient(140deg,var(--tone,#c22633),var(--tone-2,#6e1620));color:#fff;font-size:19px}
+.modal .avatar.xl.avatar-fallback{font-size:28px}
+.looking{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-radius:12px;font-size:13px;color:var(--muted);background:color-mix(in srgb,var(--tone) 13%,transparent);border:1px solid color-mix(in srgb,var(--tone) 35%,transparent);overflow-wrap:anywhere}
+.looking svg{flex:none;margin-top:3px}
+.looking b{color:var(--text)}
+.common{font-size:13px;font-weight:600;color:var(--shared-text)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.card-slot{transition:translate .2s}.card-slot:hover{translate:0 -4px}}

@@ -154,6 +154,7 @@ function App() {
   },[community,search,skill]);
 
   const mySkills = useMemo(()=>new Set((profile?.skills||[]).map(s=>s.toLowerCase())),[profile]);
+  const myInterests = useMemo(()=>new Set((profile?.interests||[]).map(s=>s.toLowerCase())),[profile]);
   function connect(person) { setModal(person); }
   function openProfile() {
     if (!authToken) { setModal("auth"); setNotice("Please log in before creating your student profile."); return; }
@@ -306,7 +307,7 @@ function App() {
           ? <RequestsList connections={connections} blocks={blocks} onUnblock={unblock} busy={busy} onAction={connectionAction} onOpen={connect}
               emptyText="No requests yet. Open someone's profile and tap Connect."/>
           : <div className="student-grid" key={page}>
-            {displayList.map((person,index)=><StudentCard key={person.id} index={index} person={person} score={person.matchScore} reason={person.matchReason} mode={page} mySkills={mySkills} onConnect={connect}/>)}
+            {displayList.map((person,index)=><StudentCard key={person.id} index={index} person={person} score={person.matchScore} reason={person.matchReason} mode={page} mySkills={mySkills} myInterests={myInterests} onConnect={connect}/>)}
             {!displayList.length && <div className="empty-state"><Users size={28}/><p>{emptyText}</p></div>}
           </div>}
       </section>}

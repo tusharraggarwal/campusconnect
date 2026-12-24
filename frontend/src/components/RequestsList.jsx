@@ -1,4 +1,4 @@
-import { Avatar } from "./StudentCard";
+import { Avatar, toneOf } from "./StudentCard";
 import ConnectActions from "./ConnectActions";
 
 const GROUPS = [["incoming", "Waiting for you"], ["accepted", "Connected"], ["outgoing", "Sent"]];
@@ -10,7 +10,7 @@ export default function RequestsList({ connections, blocks, onUnblock, busy, onA
     {GROUPS.map(([key, title]) => connections[key].length > 0 && <section className="request-group" key={key}>
       <h3>{title} <span>{connections[key].length}</span></h3>
       <div className="request-grid">
-        {connections[key].map(({ student, email }) => <article className="request-card" key={student.id}>
+        {connections[key].map(({ student, email }) => <article className={`request-card ${toneOf(student)}`} key={student.id}>
           <button type="button" className="request-who" onClick={() => onOpen(student)}>
             <Avatar person={student}/>
             <span><b>{student.name}</b><small>{[student.course, student.year].filter(Boolean).join(" · ")}</small></span>

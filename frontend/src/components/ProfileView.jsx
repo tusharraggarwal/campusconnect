@@ -1,11 +1,11 @@
-import { Avatar } from "./StudentCard";
+import { Avatar, toneOf } from "./StudentCard";
 
 export default function ProfileView({ person, children }) {
   const groups = [["Skills", person.skills], ["Interests", person.interests], ["Goals", person.goals]];
   return <>
     <div className="profile-cover"/>
     <div className="profile-modal-head">
-      <Avatar person={person} size="xl"/>
+      <span className={toneOf(person)}><Avatar person={person} size="xl"/></span>
       <div><h2>{person.name}</h2><p className="muted">{[person.course, person.year].filter(Boolean).join(" · ")}</p></div>
     </div>
     <p>{person.bio}</p>
