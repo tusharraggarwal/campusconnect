@@ -1,17 +1,13 @@
 /* ---------- themes ---------- */
-/* "Deep space" (dark, teal and amber) is the default; "Daylight" is the light mode. */
+/* "Deep space" (dark: black, silver and red) is the default; "Daylight" is the light mode. */
 :root{
-  --bg:#081517;--solid:#142628;--surface:rgba(20,38,40,.85);--line:rgba(255,255,255,.1);--line-strong:rgba(63,208,196,.3);
-  --text:#ececec;--muted:#9fadad;--accent:#3fd0c4;--accent-2:#ffc15e;--mint:#4be3b0;
-  /* amber needs dark text to stay readable */
-  --gradient:linear-gradient(#ffc15e,#ffc15e);--on-accent:#241703;--edge:transparent;--glow:transparent;
-  --headline:linear-gradient(#ffc15e,#ffc15e);--link:#3fd0c4;--soft-text:#ececec;--body-text:#c9d1d1;
-  --tint:rgba(63,208,196,.13);--shared-text:#a8f5da;
-  --bar:rgba(8,21,23,.92);--card:rgba(20,38,40,.94);--card-edge:transparent;
-  --dialog:#142628;--chat:#142628;--toast:#142628;--field:rgba(0,0,0,.26);--hover:rgba(255,255,255,.08);
-  --glow-a:rgba(63,208,196,.17);--glow-b:rgba(255,193,94,.12);--grid:transparent;
-  --orb:radial-gradient(circle at 32% 28%,#fff0cf,#ffc15e 30%,#1d6f70 62%,#081517 80%);--orbit-2:rgba(255,193,94,.3);
-  --avatar-bg:linear-gradient(#3fd0c4,#3fd0c4);--avatar-text:#06201e;
+  --bg:#050506;--solid:#121216;--surface:rgba(20,20,25,.85);--line:rgba(210,215,230,.14);--line-strong:rgba(210,215,230,.32);
+--text:#eef0f4;--muted:#9da1ab;--accent:#c9ced8;--accent-2:#e0404d;--gradient:linear-gradient(#c22633,#c22633);--on-accent:#fff;--edge:transparent;--glow:transparent;
+--headline:linear-gradient(100deg,#ffffff,#8f96a6 55%,#e8ebf2);--link:#d5dae4;--soft-text:#eef0f4;--body-text:#cdd0d8;--tint:rgba(210,215,230,.1);
+--bar:rgba(8,8,10,.92);--card:rgba(17,17,21,.95);--dialog:#121216;--chat:#121216;--toast:#17171c;--glow-a:rgba(200,208,230,.14);--glow-b:rgba(194,38,51,.14);--orbit-2:rgba(224,64,77,.35);
+--orb:radial-gradient(circle at 62% 62%,#0003 0 9%,transparent 10%),radial-gradient(circle at 38% 58%,#0002 0 13%,transparent 14%),radial-gradient(circle at 58% 30%,#0002 0 7%,transparent 8%),radial-gradient(circle at 34% 28%,#ffffff,#c9ced8 35%,#6b707d 62%,#15161a 82%);
+--avatar-bg:linear-gradient(140deg,#f4f6fa,#aab1c0);--avatar-text:#15161a;
+  --mint:#4be3b0;--shared-text:#a8f5da;--card-edge:transparent;--field:rgba(255,255,255,.04);--hover:rgba(255,255,255,.08);--grid:transparent;
   --notice-text:#ffd9a0;--notice-bg:rgba(255,170,60,.1);--notice-line:rgba(255,190,90,.35);--shadow:rgba(0,0,0,.2);
   --display:'Sora','Inter',system-ui,sans-serif;
   font-family:'Inter',system-ui,-apple-system,sans-serif;color:var(--text);background:var(--bg);color-scheme:dark;
@@ -338,15 +334,15 @@ button:not(:disabled,.network-node):active{scale:.97}
 :root:not([data-theme="light"]) .floor{display:none}
 :root:not([data-theme="light"]) .backdrop-glow::before,
 :root:not([data-theme="light"]) .backdrop-glow::after{content:"";position:absolute;inset:0}
-:root:not([data-theme="light"]) .backdrop-glow::before{background-image:radial-gradient(2px 2px at 165px 77px,rgba(150,235,228,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 333px 24px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 274px 48px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 298px 29px,rgba(255,222,160,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 109px 19px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 222px 214px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 123px 46px,rgba(255,222,160,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 217px 30px,rgba(255,222,160,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 63px 114px,rgba(255,222,160,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 31px 295px,rgba(255,222,160,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 203px 25px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 23px 285px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 148px 214px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 276px 60px,rgba(255,222,160,0.55) 45%,transparent 55%);background-size:340px 340px}
-:root:not([data-theme="light"]) .backdrop-glow::after{background-image:radial-gradient(3px 3px at 315px 185px,rgba(255,255,255,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 192px 381px,rgba(255,255,255,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 64px 61px,rgba(255,222,160,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 210px 508px,rgba(255,222,160,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 437px 321px,rgba(150,235,228,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 464px 370px,rgba(255,255,255,0.9) 45%,transparent 55%);background-size:520px 520px;animation:twinkle 5s ease-in-out infinite alternate}
+:root:not([data-theme="light"]) .backdrop-glow::before{background-image:radial-gradient(2px 2px at 165px 77px,rgba(201,206,216,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 333px 24px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 274px 48px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 298px 29px,rgba(255,150,158,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 109px 19px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 222px 214px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 123px 46px,rgba(255,150,158,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 217px 30px,rgba(255,150,158,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 63px 114px,rgba(255,150,158,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 31px 295px,rgba(255,150,158,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 203px 25px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 23px 285px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 148px 214px,rgba(255,255,255,0.55) 45%,transparent 55%),radial-gradient(2px 2px at 276px 60px,rgba(255,150,158,0.55) 45%,transparent 55%);background-size:340px 340px}
+:root:not([data-theme="light"]) .backdrop-glow::after{background-image:radial-gradient(3px 3px at 315px 185px,rgba(255,255,255,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 192px 381px,rgba(255,255,255,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 64px 61px,rgba(255,150,158,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 210px 508px,rgba(255,150,158,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 437px 321px,rgba(201,206,216,0.9) 45%,transparent 55%),radial-gradient(3px 3px at 464px 370px,rgba(255,255,255,0.9) 45%,transparent 55%);background-size:520px 520px;animation:twinkle 5s ease-in-out infinite alternate}
 @keyframes twinkle{from{opacity:.35}}
 
-/* ---------- space details: ringed planet, sparkles, shooting stars ---------- */
+/* ---------- space details: full moon, sparkles, shooting stars ---------- */
 .backdrop-glow b{display:none;position:absolute}
 :root:not([data-theme="light"]) .backdrop-glow b{display:block}
-.planet{left:-50px;top:74%;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 68% 30%,var(--accent),#1d6f70 45%,#0b2527 75%);box-shadow:0 0 40px var(--glow-a)}
-.planet::after{content:"";position:absolute;left:-28%;right:-28%;top:38%;height:24%;border:3px solid var(--accent-2);border-top-color:transparent;border-radius:50%;transform:rotate(-18deg);opacity:.7}
+.planet{right:-30px;top:16%;width:112px;height:112px;border-radius:50%;box-shadow:0 0 50px rgba(210,218,240,.45);
+  background:radial-gradient(circle at 62% 62%,#0003 0 10%,transparent 11%),radial-gradient(circle at 35% 55%,#0002 0 14%,transparent 15%),radial-gradient(circle at 55% 28%,#0002 0 8%,transparent 9%),radial-gradient(circle at 35% 30%,#fff,#c9ced8 45%,#5d626e 80%)}
 .sparkle{width:16px;height:16px;background:#fff;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);opacity:.75;animation:twinkle 4s ease-in-out infinite alternate}
 .sparkle.one{left:46%;top:13%}
 .sparkle.two{right:3%;top:44%;width:12px;height:12px;background:var(--accent);animation-delay:-1.5s}
@@ -355,4 +351,4 @@ button:not(:disabled,.network-node):active{scale:.97}
 .meteor.late{left:8%;top:38%;width:110px;animation-duration:13s;animation-delay:5s}
 /* visible only for a moment in each cycle */
 @keyframes meteor{0%{opacity:0;transform:rotate(28deg) translateX(0)}3%{opacity:.9}12%,100%{opacity:0;transform:rotate(28deg) translateX(520px)}}
-@media(max-width:700px){.planet{width:72px;height:72px;left:-34px;top:72%}}
+@media(max-width:700px){.planet{width:64px;height:64px;right:-26px;top:13%}}

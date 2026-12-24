@@ -68,7 +68,7 @@ function App() {
 
   useEffect(()=>{
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#fbf8f3" : "#081517");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#fbf8f3" : "#050506");
     localStorage.setItem(THEME_KEY, theme);
   },[theme]);
 
