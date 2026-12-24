@@ -62,8 +62,6 @@ function App() {
   const [linksVersion,setLinksVersion] = useState(0);
   const [busy,setBusy] = useState(false);
   const [blocks,setBlocks] = useState([]);
-  // Set after signing in, so a student without a profile is asked to make one.
-  const [askForProfile,setAskForProfile] = useState(false);
 
   useEffect(()=>{
     const onHash = () => setActive(pageFromHash());
@@ -90,7 +88,7 @@ function App() {
 
   const clearSession = useCallback(()=>{
     localStorage.removeItem(TOKEN_KEY); setAuthToken(""); setCurrentUser(null); setData(NO_DATA); setSkill("");
-    setConnections(NO_CONNECTIONS); setBlocks([]); setAskForProfile(false); setSearch("");
+    setConnections(NO_CONNECTIONS); setBlocks([]); setSearch("");
     window.history.replaceState(null, "", window.location.pathname); setActive("Discover");
   },[]);
   const expireSession = useCallback(()=>{ clearSession(); setNotice("Your session expired. Please log in again."); },[clearSession]);
@@ -136,12 +134,10 @@ function App() {
   const community = useMemo(()=>signedInNow ? data.students.filter(p=>p.id !== profile?.id) : demoFallback,[signedInNow,data.students,profile]);
   const loading = signedInNow && (!currentUser || status !== "ready");
   const page = signedInNow ? active : "Home";
+  // A profile is required: nothing else is shown until a student has one.
+  const needsProfile = signedInNow && !loading && !profile;
+  const inApp = signedInNow && !needsProfile;
 
-  useEffect(()=>{
-    if (!askForProfile || status !== "ready") return;
-    setAskForProfile(false);
-    if (!profile) setModal("profile");
-  },[askForProfile,status,profile]);
 
   // The most common skills become one-tap filters.
   const popularSkills = useMemo(()=>{
@@ -166,7 +162,7 @@ function App() {
   function logout() { clearSession(); setModal(null); setNotice("You have been logged out."); }
   function signedIn({access_token,user}) {
     localStorage.setItem(TOKEN_KEY,access_token);
-    setData(NO_DATA); setAuthToken(access_token); setCurrentUser(user); setAskForProfile(true); go("Discover");
+    setData(NO_DATA); setAuthToken(access_token); setCurrentUser(user); go("Discover");
     setModal(null); setNotice("Welcome to CampusConnect, "+user.full_name+"!");
   }
   function profileChanged(message) { setModal(null); setNotice(message); setVersion(v=>v+1); }
@@ -240,12 +236,12 @@ function App() {
 
     <header className="topbar">
       <a className="brand" href="#/home" aria-label="campusconnect home"><span className="brand-mark"><Users size={18}/></span><span className="brand-name">campus<em>connect</em></span></a>
-      {signedInNow && <nav className="nav-pills" aria-label="Sections">{tabButtons}</nav>}
+      {inApp && <nav className="nav-pills" aria-label="Sections">{tabButtons}</nav>}
       <div className="top-actions">
-        {signedInNow && <button className="icon-button" aria-label="Ask Campus AI" title="Ask Campus AI" onClick={()=>setChatOpen(true)}><Bot size={18}/></button>}
+        {inApp && <button className="icon-button" aria-label="Ask Campus AI" title="Ask Campus AI" onClick={()=>setChatOpen(true)}><Bot size={18}/></button>}
         <button className="icon-button" aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Dark mode" : "Light mode"} onClick={()=>setTheme(theme === "light" ? "dark" : "light")}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button>
         {currentUser
-          ? <><button className="ghost-button" onClick={openProfile}><UserPen size={17}/><span>{profile ? "Edit profile" : "Create profile"}</span></button>
+          ? <>{profile && <button className="ghost-button" onClick={openProfile}><UserPen size={17}/><span>Edit profile</span></button>}
               <span className="user-chip" title={currentUser.full_name}>{currentUser.full_name[0].toUpperCase()}</span></>
           : !signedInNow && <button className="primary-button compact" onClick={()=>setModal("auth")}>Log in</button>}
         {signedInNow && <button className="icon-button" aria-label="Log out" title="Log out" onClick={logout}><LogOut size={18}/></button>}
@@ -258,6 +254,10 @@ function App() {
           <p>{status === "offline" ? "The server is waking up. This can take a minute..." : "Loading your campus..."}</p>
           {status === "offline" && <button className="outline-button" onClick={()=>setVersion(v=>v+1)}>Try again</button>}
         </div>
+      : needsProfile ? <section className="setup" aria-label="Create your profile">
+          <ProfileForm key={currentUser.id} profile={null} token={authToken} onDone={message => { go("Discover"); profileChanged(message); }}
+            onError={err => err.status === 409 ? setVersion(v=>v+1) : profileFailed(err)}/>
+        </section>
       : page === "Home" ? <>
         <section className="hero">
           <div className="hero-copy">
@@ -313,7 +313,7 @@ function App() {
       <footer><span>campusconnect · Made for curious minds and big ideas.</span><span>© 2026 CampusConnect AI</span></footer>
     </main>
 
-    {signedInNow && <nav className="tab-bar" aria-label="Sections">{tabButtons}</nav>}
+    {inApp && <nav className="tab-bar" aria-label="Sections">{tabButtons}</nav>}
 
     {notice && <div className="toast" role="status"><Check size={16}/>{notice}<button aria-label="Dismiss" onClick={()=>setNotice("")}><X size={14}/></button></div>}
 
