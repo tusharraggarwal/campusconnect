@@ -46,7 +46,8 @@ const NO_CONNECTIONS = { incoming: [], outgoing: [], accepted: [] };
 
 // Each page has its own address, so refresh and the back button stay where you are.
 const PAGES = { home: "Home", discover: "Discover", matches: "Your matches", teammates: "Find teammates", requests: "Requests", profile: "My profile", admin: "Admin" };
-const pageFromHash = () => PAGES[window.location.hash.replace(/^#\/?/, "")] || "Discover";
+// Opening the app with no page in the address lands on the welcome page first.
+const pageFromHash = () => PAGES[window.location.hash.replace(/^#\/?/, "")] || "Home";
 function go(label) {
   window.location.hash = `/${Object.keys(PAGES).find(key => PAGES[key] === label)}`;
   window.scrollTo(0, 0);
@@ -95,7 +96,7 @@ function App() {
   const clearSession = useCallback(()=>{
     localStorage.removeItem(TOKEN_KEY); setAuthToken(""); setCurrentUser(null); setData(NO_DATA); setSkill("");
     setConnections(NO_CONNECTIONS); setBlocks([]); setSearch("");
-    window.history.replaceState(null, "", window.location.pathname); setActive("Discover");
+    window.history.replaceState(null, "", window.location.pathname); setActive("Home");
   },[]);
   const expireSession = useCallback(()=>{ clearSession(); setNotice("Your session expired. Please log in again."); },[clearSession]);
 
@@ -171,7 +172,7 @@ function App() {
   function logout() { clearSession(); setModal(null); setNotice("You have been logged out."); }
   function signedIn({access_token,user}) {
     localStorage.setItem(TOKEN_KEY,access_token);
-    setData(NO_DATA); setAuthToken(access_token); setCurrentUser(user); go("Discover");
+    setData(NO_DATA); setAuthToken(access_token); setCurrentUser(user); go("Home");
     setModal(null); setNotice("Welcome to CampusConnect, "+user.full_name+"!");
   }
   function profileChanged(message) { setModal(null); setNotice(message); setVersion(v=>v+1); }
