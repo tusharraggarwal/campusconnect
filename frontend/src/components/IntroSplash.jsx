@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // A short brand intro shown once per visit: the logo draws itself in and the
-// motto appears line by line. Auto-dismisses after ~1.8s; a tap or any key skips it.
+// motto appears line by line. Auto-dismisses after ~3.4s; a tap or any key skips it.
 export default function IntroSplash({ onDone }) {
   const [leaving, setLeaving] = useState(false);
   const done = useRef(false);
@@ -14,7 +14,7 @@ export default function IntroSplash({ onDone }) {
   };
 
   useEffect(() => {
-    const timer = setTimeout(finish, 1750);
+    const timer = setTimeout(finish, 3400);
     window.addEventListener("keydown", finish);
     return () => { clearTimeout(timer); window.removeEventListener("keydown", finish); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
