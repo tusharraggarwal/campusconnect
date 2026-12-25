@@ -16,6 +16,7 @@ import ConnectActions from "./components/ConnectActions";
 import RequestsList from "./components/RequestsList";
 import SafetyActions from "./components/SafetyActions";
 import AdminPage from "./components/AdminPage";
+import IntroSplash from "./components/IntroSplash";
 import { missingField } from "./profileRules";
 
 const TOKEN_KEY = "campusconnect_token";
@@ -69,6 +70,17 @@ function App() {
   const [linksVersion,setLinksVersion] = useState(0);
   const [busy,setBusy] = useState(false);
   const [blocks,setBlocks] = useState([]);
+  // Brand intro plays once per visit (and never for reduced-motion users).
+  const [showIntro,setShowIntro] = useState(()=>{
+    try {
+      return !sessionStorage.getItem("campusconnect_intro") &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch { return false; }
+  });
+  const introDone = useCallback(()=>{
+    try { sessionStorage.setItem("campusconnect_intro","1"); } catch {}
+    setShowIntro(false);
+  },[]);
 
   useEffect(()=>{
     const onHash = () => setActive(pageFromHash());
@@ -244,6 +256,7 @@ function App() {
   const tabButtons = tabs.map(([label,Icon])=><button key={label} className={page===label?"selected":""} aria-current={page===label?"page":undefined} onClick={()=>go(label)}><Icon size={18}/><span>{label}</span>{label==="Requests" && connections.incoming.length>0 && <b className="badge" aria-label={`${connections.incoming.length} waiting`}>{connections.incoming.length}</b>}</button>);
 
   return <div className="app-shell">
+    {showIntro && <IntroSplash onDone={introDone}/>}
     <div className="backdrop-glow" aria-hidden="true"><i/><i/><div className="floor"/><b className="planet"/><b className="sparkle one"/><b className="sparkle two"/><b className="sparkle three"/><b className="meteor"/><b className="meteor late"/></div>
 
     <header className="topbar">
