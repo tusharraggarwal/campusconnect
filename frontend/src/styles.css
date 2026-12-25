@@ -400,7 +400,7 @@ button:not(:disabled,.network-node):active{scale:.97}
 @keyframes cc-pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
 @keyframes cc-fade{to{opacity:.55}}
 @keyframes intro-glow{from{filter:drop-shadow(0 18px 40px rgba(224,64,77,.28))}to{filter:drop-shadow(0 18px 54px rgba(224,64,77,.45))}}
-.intro-motto{margin:0;text-align:center;font:700 clamp(26px,6vw,38px)/1.25 var(--display);letter-spacing:-.6px;color:#fff}
+.intro-motto{margin:0;padding:0 16px;text-align:center;font:700 clamp(22px,6vw,38px)/1.25 var(--display);letter-spacing:-.6px;color:#fff}
 .intro-motto span{display:block;opacity:0;transform:translateY(14px);animation:cc-rise .7s ease forwards}
 .intro-motto span:first-child{animation-delay:.95s}
 .intro-motto span:last-child{animation-delay:1.35s}
