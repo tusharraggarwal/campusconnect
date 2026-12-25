@@ -1,1 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="152 152 720 720"><rect x="152" y="152" width="720" height="720" rx="190" fill="#1c0f26"/><polyline points="747,329 499,229 277,378 277,646 499,795 747,695" fill="none" stroke="#e8e3f0" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><circle cx="499" cy="229" r="54" fill="#eef1f7"/><circle cx="747" cy="329" r="64" fill="#e0404d"/><circle cx="277" cy="378" r="62" fill="#eb6e96"/><circle cx="277" cy="646" r="54" fill="#9650be"/><circle cx="499" cy="795" r="60" fill="#e0404d"/><circle cx="747" cy="695" r="64" fill="#eb6e96"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b0f2b"/>
+      <stop offset="1" stop-color="#0b0614"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e0404d"/>
+      <stop offset="1" stop-color="#ff7a93"/>
+    </linearGradient>
+    <linearGradient id="red2" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#c22633"/>
+      <stop offset="1" stop-color="#eb6e96"/>
+    </linearGradient>
+    <radialGradient id="head" cx="0.38" cy="0.35" r="0.9">
+      <stop offset="0" stop-color="#fffaf2"/>
+      <stop offset="1" stop-color="#ffe3c8"/>
+    </radialGradient>
+    <path id="star" d="M0 -20 Q3.5 -3.5 20 0 Q3.5 3.5 0 20 Q-3.5 3.5 -20 0 Q-3.5 -3.5 0 -20 Z"/>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- constellation links, drawn first so the big shapes cover most of them -->
+  <g stroke="#e0404d" stroke-width="9" stroke-linecap="round" opacity="0.55">
+    <path d="M118 148 L394 148" fill="none"/>
+    <path d="M118 148 L256 440" fill="none"/>
+    <path d="M394 148 L256 440" fill="none"/>
+  </g>
+
+  <!-- two shoulders sweeping in to meet at the bottom -->
+  <path d="M104 252 C84 344 150 420 256 440" fill="none" stroke="url(#red2)" stroke-width="44" stroke-linecap="round"/>
+  <path d="M408 252 C428 344 362 420 256 440" fill="none" stroke="url(#red)" stroke-width="44" stroke-linecap="round"/>
+
+  <!-- central C, clear of both heads -->
+  <path d="M307 211 A80 80 0 1 0 307 333" fill="none" stroke="url(#red)" stroke-width="40" stroke-linecap="round"/>
+
+  <!-- heads -->
+  <circle cx="118" cy="148" r="34" fill="url(#head)"/>
+  <circle cx="394" cy="148" r="34" fill="url(#head)"/>
+
+  <!-- bottom meeting node -->
+  <circle cx="256" cy="440" r="15" fill="#ff8a93"/>
+
+  <!-- stars -->
+  <use href="#star" transform="translate(256 138) scale(1.05)" fill="#ff8a93"/>
+  <use href="#star" transform="translate(256 272) rotate(-18) scale(0.85)" fill="#fff3e0"/>
+  <use href="#star" transform="translate(70 336) scale(0.55)" fill="#eb6e96"/>
+  <use href="#star" transform="translate(442 336) scale(0.55)" fill="#eb6e96"/>
+</svg>
