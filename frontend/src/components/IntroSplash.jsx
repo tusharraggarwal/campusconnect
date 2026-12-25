@@ -53,8 +53,8 @@ export default function IntroSplash({ onDone }) {
       <use href="#ccIntroStar" className="intro-star intro-star-c" transform="translate(256 272) rotate(-18) scale(0.85)" fill="#fff3e0"/>
     </svg>
     <p className="intro-motto">
-      <span>Find your people.</span>
-      <span>Make <em>something.</em></span>
+      <span>Don’t just attend college.</span>
+      <span><em>Belong</em> to it.</span>
     </p>
     <i className="intro-bar" aria-hidden="true"/>
   </div>;
